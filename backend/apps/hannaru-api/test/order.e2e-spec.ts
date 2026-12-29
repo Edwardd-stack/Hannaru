@@ -330,6 +330,33 @@ it('remembers a cancellation until the robot can hear it', async () => {
 	expect(robot.cancels).toHaveLength(1); // the robot has answered
 });
 
+it('keeps every status of a mission with its time, but nothing of an attempt that was undone', async () => {
+	const historyOf = async (missionId: string) => {
+		const query = `query ($input: MissionHistoryInquiry!) { getMissionHistory(input: $input) {
+			${FIELDS} createdAt events { missionStatus createdAt }
+		} }`;
+		const { data } = await graphql(test, query, cookie, { siteId });
+		return data.getMissionHistory.find(({ id }: { id: string }) => id === missionId);
+	};
+	const [robot, missionId] = await Promise.all([addRobot(), createMission()]);
+	const connected = vi.spyOn(await mqttConnection(), 'isConnected', 'get').mockReturnValue(false);
+	expect((await assign(missionId, robot.id)).code).toBe('ORDER_NOT_SENT');
+	connected.mockRestore();
+	await assign(missionId, robot.id);
+	await report(robot, working(missionId));
+	await report(robot, working(missionId)); // nothing new
+	await cancel(missionId);
+	expect(await historyOf(missionId)).toBeUndefined(); // still open
+	await report(robot, rejection('START_NODE_OUT_OF_RANGE', 'orderId', missionId));
+
+	const { createdAt, events, ...mission } = await historyOf(missionId);
+	expect(mission).toMatchObject({ robotId: robot.id, failureCode: 'START_NODE_OUT_OF_RANGE' });
+	const statuses = events.map(({ missionStatus }: { missionStatus: string }) => missionStatus);
+	expect(statuses).toEqual(['PENDING', 'ASSIGNED', 'ACCEPTED', 'CANCELLING', 'FAILED']);
+	const times = [createdAt, ...events.map((event: { createdAt: string }) => event.createdAt), new Date().toISOString()];
+	expect(times).toEqual(times.toSorted());
+});
+
 describe('silent robots', () => {
 	/** Pretends that we have been listening for so long. */
 	const listenFor = async (seconds: number): Promise<void> => {
