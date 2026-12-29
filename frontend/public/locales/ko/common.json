@@ -56,6 +56,28 @@
 			"other": "로봇이 주문을 거절했습니다. ({{code}})"
 		}
 	},
+	"audit": {
+		"title": "명령 기록",
+		"back": "실시간 지도",
+		"note": "누가 언제 어떤 명령을 내렸고 결과가 어떠했는지 보여 줍니다. 거절된 명령도 포함합니다.",
+		"time": "시간",
+		"member": "사용자",
+		"command": "명령",
+		"target": "임무",
+		"result": "결과",
+		"missionNow": "현재 임무 상태",
+		"ok": "접수됨",
+		"refused": "거절됨 ({{code}})",
+		"unknown": "결과가 기록되지 않았습니다. 임무 상태를 확인하세요.",
+		"empty": "아직 명령이 없습니다.",
+		"older": "이전 기록 보기",
+		"commands": {
+			"createMission": "임무 만들기",
+			"assignMission": "로봇 배정",
+			"cancelMission": "임무 취소",
+			"acknowledgeAlarm": "알람 확인"
+		}
+	},
 	"refusal": {
 		"UNKNOWN_STATION": "출발지와 도착지를 서로 다르게 선택하세요.",
 		"MISSION_NOT_PENDING": "이미 배정되었거나 취소된 임무입니다.",

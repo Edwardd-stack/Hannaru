@@ -56,6 +56,28 @@
 			"other": "The robot refused the order. ({{code}})"
 		}
 	},
+	"audit": {
+		"title": "Command log",
+		"back": "Live map",
+		"note": "Who gave which command, when, and what came of it. Refused commands are listed too.",
+		"time": "Time",
+		"member": "Member",
+		"command": "Command",
+		"target": "Mission",
+		"result": "Result",
+		"missionNow": "Mission now",
+		"ok": "Accepted",
+		"refused": "Refused ({{code}})",
+		"unknown": "The end was not recorded. Check the mission.",
+		"empty": "No commands yet.",
+		"older": "Show older",
+		"commands": {
+			"createMission": "Create mission",
+			"assignMission": "Assign robot",
+			"cancelMission": "Cancel mission",
+			"acknowledgeAlarm": "Acknowledge alarm"
+		}
+	},
 	"refusal": {
 		"UNKNOWN_STATION": "Choose two different stations.",
 		"MISSION_NOT_PENDING": "This mission is already assigned or cancelled.",

@@ -1,5 +1,6 @@
 import { gql, type TypedDocumentNode } from '@apollo/client';
 import type { Alarm } from '../../libs/types/alarm/alarm';
+import type { AuditLog } from '../../libs/types/audit/audit-log';
 import type { Member } from '../../libs/types/member/member';
 import type { Mission } from '../../libs/types/mission/mission';
 import type { Robot } from '../../libs/types/robot/robot';
@@ -88,6 +89,47 @@ export const GET_SITE_STATE: TypedDocumentNode<SiteStateData, SiteStateVariables
 			createdAt
 			acknowledgedAt
 			version
+		}
+	}
+`;
+
+interface AuditLogsData {
+	getAuditLogs: AuditLog[];
+	getRobots: Pick<Robot, 'id' | 'robotName'>[];
+}
+
+interface AuditLogsVariables {
+	input: { siteId: string; before?: string };
+	robots: { siteId: string };
+}
+
+export const GET_AUDIT_LOGS: TypedDocumentNode<AuditLogsData, AuditLogsVariables> = gql`
+	query GetAuditLogs($input: AuditLogsInquiry!, $robots: RobotsInquiry!) {
+		getAuditLogs(input: $input) {
+			id
+			member {
+				id
+				memberName
+				loginId
+			}
+			command
+			input {
+				robotId
+				pickup
+				dropoff
+			}
+			mission {
+				id
+				pickup
+				dropoff
+				missionStatus
+			}
+			result
+			createdAt
+		}
+		getRobots(input: $robots) {
+			id
+			robotName
 		}
 	}
 `;

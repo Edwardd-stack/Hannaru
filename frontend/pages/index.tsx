@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next/pages';
 import AlarmPanel from '../libs/components/alarm/AlarmPanel';
@@ -9,6 +10,7 @@ import TopBar from '../libs/components/layout/TopBar';
 import RobotPanel from '../libs/components/map/RobotPanel';
 import SiteMap from '../libs/components/map/SiteMap';
 import MissionPanel from '../libs/components/mission/MissionPanel';
+import { MemberRole } from '../libs/enums/member.enum';
 import { useLiveSite } from '../libs/hooks/useLiveSite';
 import { useSession } from '../libs/hooks/useSession';
 import { getTranslations } from '../libs/i18n';
@@ -34,6 +36,9 @@ const LiveMapPage = () => {
 					<p className={`live-status ${liveStatus}`} role="status">
 						{t(`status.${liveStatus}`)}
 					</p>
+				)}
+				{site && member && member.memberRole !== MemberRole.OPERATOR && (
+					<Link href={{ pathname: '/logs', query: { site: site.siteCode } }}>{t('audit.title')}</Link>
 				)}
 				{member && <MemberMenu member={member} />}
 			</TopBar>
