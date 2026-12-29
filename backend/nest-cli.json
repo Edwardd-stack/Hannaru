@@ -1,0 +1,21 @@
+{
+	"$schema": "https://json.schemastore.org/nest-cli",
+	"collection": "@nestjs/schematics",
+	"monorepo": true,
+	"root": "apps/hannaru-api",
+	"sourceRoot": "apps/hannaru-api/src",
+	"compilerOptions": {
+		"deleteOutDir": true,
+		"builder": "rspack",
+		"tsConfigPath": "apps/hannaru-api/tsconfig.app.json"
+	},
+	"projects": {
+		"hannaru-api": {
+			"type": "application",
+			"root": "apps/hannaru-api",
+			"entryFile": "main",
+			"sourceRoot": "apps/hannaru-api/src",
+			"compilerOptions": { "tsConfigPath": "apps/hannaru-api/tsconfig.app.json" }
+		}
+	}
+}

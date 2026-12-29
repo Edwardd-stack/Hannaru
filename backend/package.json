@@ -1,0 +1,66 @@
+{
+	"name": "hannaru-backend",
+	"version": "0.0.1",
+	"private": true,
+	"license": "UNLICENSED",
+	"type": "module",
+	"scripts": {
+		"build": "nest build hannaru-api",
+		"start:dev": "nest start hannaru-api --watch",
+		"start:prod": "node dist/apps/hannaru-api/main",
+		"seed": "node scripts/seed.mjs",
+		"format": "prettier --write \"apps/**/*.ts\" \"scripts/*.mjs\"",
+		"format:check": "prettier --check \"apps/**/*.ts\" \"scripts/*.mjs\"",
+		"lint": "oxlint apps/ scripts/",
+		"typecheck": "tsc -p tsconfig.spec.json",
+		"test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"dependencies": {
+		"@apollo/server": "5.5.5",
+		"@as-integrations/express5": "1.1.2",
+		"@nestjs/apollo": "14.3.2",
+		"@nestjs/common": "12.8.0",
+		"@nestjs/config": "12.1.2",
+		"@nestjs/core": "12.8.0",
+		"@nestjs/graphql": "14.3.2",
+		"@nestjs/platform-express": "12.8.0",
+		"@nestjs/platform-socket.io": "12.8.0",
+		"@nestjs/typeorm": "12.0.4",
+		"@nestjs/websockets": "12.8.0",
+		"ajv": "8.21.0",
+		"ajv-formats": "3.0.1",
+		"class-transformer": "0.5.1",
+		"class-validator": "0.15.1",
+		"graphql": "16.16.0",
+		"mqtt": "5.18.1",
+		"pg": "8.23.1",
+		"reflect-metadata": "0.2.2",
+		"rxjs": "7.8.2",
+		"socket.io": "4.8.4",
+		"typeorm": "1.1.4"
+	},
+	"devDependencies": {
+		"@nestjs/cli": "12.1.0",
+		"@nestjs/schematics": "12.1.0",
+		"@nestjs/testing": "12.8.0",
+		"@rspack/core": "2.3.7",
+		"@types/node": "22.20.8",
+		"@types/pg": "8.23.1",
+		"fork-ts-checker-webpack-plugin": "9.1.1",
+		"oxlint": "1.100.0",
+		"prettier": "3.10.3",
+		"socket.io-client": "4.8.4",
+		"source-map-support": "0.5.21",
+		"tsconfig-paths-webpack-plugin": "4.2.0",
+		"typescript": "6.0.3",
+		"vite": "8.4.6",
+		"vitest": "5.1.2",
+		"webpack-node-externals": "3.0.0"
+	},
+	"overrides": {
+		"@graphql-tools/utils": "^12.1.0"
+	}
+}
