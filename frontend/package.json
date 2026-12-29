@@ -11,7 +11,8 @@
 		"format:check": "prettier --check .",
 		"lint": "oxlint",
 		"typecheck": "tsc --noEmit",
-		"test": "vitest run"
+		"test": "vitest run",
+		"test:browser": "npm --prefix ../backend run build && npm run build && playwright test"
 	},
 	"engines": {
 		"node": ">=22"
@@ -37,6 +38,7 @@
 		"socket.io-client": "4.8.4"
 	},
 	"devDependencies": {
+		"@playwright/test": "1.66.1",
 		"@types/node": "22.20.8",
 		"@types/react": "19.3.4",
 		"@types/react-dom": "19.3.0",
