@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { connectAsync, type MqttClient } from 'mqtt';
+import { io } from 'socket.io-client';
 import { nodeNear, type RoadMap, shortestPath } from '../src/libs/road-map.js';
 import type { VdaHeader, VdaInstantActions, VdaOrder } from '../src/libs/types/vda5050.js';
 import { addMember, addSite, graphql, type GraphqlAnswer, login, startTestApp, type TestApp } from './test-app.js';
@@ -109,6 +110,11 @@ const actions = (missionId: string, pick: string, drop: string) => [
 	{ actionId: `${missionId}:pick`, actionType: 'pick', actionStatus: pick },
 	{ actionId: `${missionId}:drop`, actionType: 'drop', actionStatus: drop },
 ];
+
+const mqttConnection = async () => {
+	const { MqttConnection } = await import('../src/mqtt/mqtt.connection.js');
+	return test.app.get(MqttConnection);
+};
 
 /** What a robot reports while it works on the order. */
 const working = (missionId: string) => ({
@@ -292,10 +298,8 @@ it('completes a mission when the cancellation came too late', async () => {
 it('repeats a lost cancellation, and believes a robot that has no such order', async () => {
 	const { robot, missionId } = await start(); // the order got lost
 	await cancel(missionId);
-	await report(robot, {}); // this may also be a report from before the order
+	await report(robot, {}); // no word about the cancellation, so it is sent once more
 	expect((await read(missionId)).missionStatus).toBe('CANCELLING');
-
-	expect((await cancel(missionId)).data.cancelMission).toMatchObject({ missionStatus: 'CANCELLING' });
 	await vi.waitFor(() => expect(robot.cancels).toHaveLength(2));
 	expect(robot.cancels[1].actions).toEqual(robot.cancels[0].actions);
 
@@ -311,18 +315,142 @@ it('still tells why a mission failed while it was being cancelled', async () => 
 	expect(await read(missionId)).toEqual({ missionStatus: 'FAILED', failureCode: 'START_NODE_OUT_OF_RANGE' });
 });
 
-it('changes nothing when the robot cannot be asked to stop', async () => {
-	const { MqttConnection } = await import('../src/mqtt/mqtt.connection.js');
+it('remembers a cancellation until the robot can hear it', async () => {
 	const { robot, missionId } = await start();
 	await report(robot, working(missionId));
-
-	const connected = vi.spyOn(test.app.get(MqttConnection), 'isConnected', 'get').mockReturnValue(false);
-	expect((await cancel(missionId)).code).toBe('CANCEL_NOT_SENT');
+	const connection = await mqttConnection();
+	const connected = vi.spyOn(connection, 'isConnected', 'get').mockReturnValue(false);
+	expect((await cancel(missionId)).data.cancelMission).toMatchObject({ missionStatus: 'CANCELLING' });
 	connected.mockRestore();
-	await test.db.query(`UPDATE "robots" SET "connection" = 'CONNECTION_BROKEN' WHERE "id" = $1`, [robot.id]);
-	expect((await cancel(missionId)).code).toBe('CANCEL_NOT_SENT');
-	expect((await read(missionId)).missionStatus).toBe('ACCEPTED');
 	expect(robot.cancels).toEqual([]);
+
+	await report(robot, working(missionId));
+	await vi.waitFor(() => expect(robot.cancels).toHaveLength(1));
+	await report(robot, { ...working(missionId), ...cancelState(missionId, 'RUNNING') });
+	expect(robot.cancels).toHaveLength(1); // the robot has answered
+});
+
+describe('silent robots', () => {
+	/** Pretends that we have been listening for so long. */
+	const listenFor = async (seconds: number): Promise<void> => {
+		vi.spyOn(await mqttConnection(), 'listeningSeconds', 'get').mockReturnValue(seconds);
+	};
+	const age = (missionId: string, seconds: number): Promise<unknown> =>
+		test.db.query(`UPDATE "missions" SET "assignedAt" = now() - $2 * interval '1 second' WHERE "id" = $1`, [
+			missionId,
+			seconds,
+		]);
+	const silence = ({ id }: FakeRobot, seconds: number): Promise<unknown> =>
+		test.db.query(`UPDATE "robots" SET "reportedAt" = now() - $2 * interval '1 second' WHERE "id" = $1`, [id, seconds]);
+	/** Longer than the period of the watch. */
+	const watchTwice = () => new Promise((resolve) => setTimeout(resolve, 2500));
+	const alarmsOf = async (missionId: string, as = cookie): Promise<{ id: string; alarmCode: string }[]> => {
+		const query = `query ($input: AlarmsInquiry!) { getAlarms(input: $input) { id alarmCode mission { id pickup } } }`;
+		const { data } = await graphql(test, query, as, { siteId });
+		return data.getAlarms.filter(({ mission }: { mission: { id: string } }) => mission.id === missionId);
+	};
+	const acknowledge = (alarmId: string, as = cookie): Promise<GraphqlAnswer> =>
+		graphql(
+			test,
+			`
+				mutation ($input: AcknowledgeAlarmInput!) {
+					acknowledgeAlarm(input: $input) {
+						version
+					}
+				}
+			`,
+			as,
+			{
+				alarmId,
+			},
+		);
+
+	afterEach(() => vi.restoreAllMocks());
+
+	it('fails a mission that is not accepted in time, raises one alarm and frees the robot', async () => {
+		const [late, fresh] = [await start(), await start()];
+		await age(late.missionId, 11);
+		await listenFor(20);
+		await watchTwice();
+		expect(await read(late.missionId)).toEqual({ missionStatus: 'FAILED', failureCode: 'NOT_ACCEPTED' });
+		expect((await read(fresh.missionId)).missionStatus).toBe('ASSIGNED');
+		expect(await alarmsOf(late.missionId)).toMatchObject([{ alarmCode: 'NOT_ACCEPTED' }]);
+		expect(await alarmsOf(fresh.missionId)).toEqual([]);
+		expect((await assign(await createMission(), late.robot.id)).code).toBeUndefined();
+	});
+
+	it('fails a mission whose robot has fallen silent, but not when we have just started to listen', async () => {
+		const [lost, alive, stopping] = [await start(), await start(), await start()];
+		for (const { robot, missionId } of [lost, alive, stopping]) await report(robot, working(missionId));
+		await cancel(stopping.missionId);
+		await silence(lost.robot, 61);
+		await silence(stopping.robot, 61);
+		await silence(alive.robot, 50);
+
+		await listenFor(20);
+		await watchTwice();
+		expect((await read(lost.missionId)).missionStatus).toBe('ACCEPTED');
+
+		await listenFor(70);
+		await vi.waitFor(async () => expect((await read(lost.missionId)).failureCode).toBe('ROBOT_LOST'), {
+			timeout: 3000,
+		});
+		expect(await read(stopping.missionId)).toEqual({ missionStatus: 'FAILED', failureCode: 'ROBOT_LOST' });
+		expect((await read(alive.missionId)).missionStatus).toBe('ACCEPTED');
+	});
+
+	it('stops a robot that comes back with an order of a closed mission, and nobody else', async () => {
+		const { robot, missionId } = await start();
+		await test.db.query(`UPDATE "missions" SET "missionStatus" = 'FAILED' WHERE "id" = $1`, [missionId]);
+		await report(robot, working(missionId));
+		await vi.waitFor(() => expect(robot.cancels).toHaveLength(1));
+		expect(robot.cancels[0].actions[0].actionParameters).toEqual([{ key: 'orderId', value: missionId }]);
+		await report(robot, { ...working(missionId), ...cancelState(missionId, 'RUNNING') });
+		await report(robot, { orderId: missionId, ...cancelState(missionId, 'FINISHED') });
+		expect(robot.cancels).toHaveLength(1);
+
+		const other = await addRobot();
+		const waiting = await createMission(); // looks like this while its assignment is not committed yet
+		for (const orderId of [waiting, randomUUID(), 'made-by-hand']) await report(other, working(orderId));
+		expect(other.cancels).toEqual([]);
+	});
+
+	it('raises an alarm for every failure, live, and lets one member of the site acknowledge it', async () => {
+		const otherSite = await addSite(test, 'E2E-B');
+		await addMember(test, 'operator-a', 'OPERATOR', [siteId]);
+		await addMember(test, 'operator-b', 'OPERATOR', [otherSite]);
+		const [operator, foreigner] = await Promise.all(['operator-a', 'operator-b'].map((id) => login(test, id)));
+		const received: { alarmCode: string; acknowledgedAt: string | null; mission: { id: string } }[] = [];
+		const socket = io(test.url, { transports: ['websocket'], extraHeaders: { cookie: operator } });
+		socket.on('alarmUpdated', (alarm) => received.push(alarm));
+		expect(await socket.timeout(5000).emitWithAck('joinSite', siteId)).toEqual({ ok: true });
+
+		const { robot, missionId } = await start();
+		await report(robot, rejection('START_NODE_OUT_OF_RANGE', 'orderId', missionId));
+		const [{ id }] = await alarmsOf(missionId, operator);
+		expect((await acknowledge(id, foreigner)).code).toBe('FORBIDDEN');
+		expect((await acknowledge(randomUUID())).code).toBe('FORBIDDEN');
+		const query = `query ($input: AlarmsInquiry!) { getAlarms(input: $input) { id } }`;
+		expect((await graphql(test, query, foreigner, { siteId })).code).toBe('FORBIDDEN');
+
+		const answers = await Promise.all(Array.from({ length: 5 }, () => acknowledge(id, operator)));
+		expect(answers.map(({ code }) => code ?? 'ok').toSorted()).toEqual([...Array(4).fill('ALARM_ACKNOWLEDGED'), 'ok']);
+		expect(await alarmsOf(missionId)).toEqual([]);
+		const [saved] = await test.db.query(
+			`SELECT m."loginId" FROM "alarms" a JOIN "members" m ON m."id" = a."acknowledgedById" WHERE a."id" = $1`,
+			[id],
+		);
+		expect(saved.loginId).toBe('operator-a');
+
+		// Missions that earlier tests left without an answer may raise alarms of their own meanwhile.
+		const own = () => received.filter(({ mission }) => mission.id === missionId);
+		await vi.waitFor(() => expect(own()).toHaveLength(2));
+		expect(own()).toMatchObject([
+			{ alarmCode: 'START_NODE_OUT_OF_RANGE', acknowledgedAt: null },
+			{ acknowledgedAt: expect.any(String) },
+		]);
+		socket.disconnect();
+	});
 });
 
 it('sends nothing when the robot is not on the road, and leaves the mission waiting', async () => {
@@ -335,9 +463,8 @@ it('sends nothing when the robot is not on the road, and leaves the mission wait
 });
 
 it('leaves the mission waiting and the robot free when the order cannot be sent', async () => {
-	const { MqttConnection } = await import('../src/mqtt/mqtt.connection.js');
 	const [robot, missionId] = [await addRobot(), await createMission()];
-	const connected = vi.spyOn(test.app.get(MqttConnection), 'isConnected', 'get').mockReturnValue(false);
+	const connected = vi.spyOn(await mqttConnection(), 'isConnected', 'get').mockReturnValue(false);
 	expect((await assign(missionId, robot.id)).code).toBe('ORDER_NOT_SENT');
 	connected.mockRestore();
 	expect((await read(missionId)).missionStatus).toBe('PENDING');
