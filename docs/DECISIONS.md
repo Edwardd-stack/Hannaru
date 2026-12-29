@@ -96,3 +96,15 @@ Newest last. Do not reopen one without a new fact.
 - **Consequence:** a lost acceptance does no harm, because the next `state` says the same again. A robot never gets an old
   order after a broken connection. Decision 10 now covers ASSIGNED and ACCEPTED. If the commit itself fails after sending,
   the robot drives an order that the database does not know; that is rare and not handled yet.
+
+## 12. A mission is cancelled when the robot has stopped, not when someone asks (2026-12-30)
+
+- **Context:** a cancellation can get lost, or come too late. If the mission were closed at once, the robot could still
+  be driving while the platform calls it free.
+- **Options:** close the mission and hope; forbid cancelling after acceptance; an extra status until the robot confirms.
+- **Decision:** the status CANCELLING. The mission ends as CANCELLED when the robot reports `cancelOrder` as FINISHED, or as
+  FAILED while it has no such order. If the order was already done, the mission is COMPLETED. The action id is always
+  the same, so asking twice is harmless. This replaces the earlier rule "cancel an unanswered order after 5 seconds",
+  which only guessed that the robot did not have it.
+- **Consequence:** CANCELLING counts as busy in decision 10. When the robot is not online the request is refused, because
+  a promise to stop it would be false.
