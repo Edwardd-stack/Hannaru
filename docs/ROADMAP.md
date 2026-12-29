@@ -27,7 +27,7 @@ Notion holds the same plan as 70 numbered tasks.
 | 4 | ~~Orders over VDA 5050, robot side in the simulator~~ | Done 2026-12-30: a mission counts as accepted only when the robot's `state` reports the order |
 | 5 | ~~Cancel a running mission (`cancelOrder`)~~ | Done 2026-12-30: the mission is cancelled only when the robot reports that it stopped |
 | 6 | ~~Timeout and alarms~~ | Done 2026-12-30: no acceptance in time, or a silent robot: the mission is failed and an alarm is raised |
-| 7 | Audit log | Every command has issuer, time and result |
+| 7 | ~~Audit log~~ | Done 2026-12-30: every command of a member has issuer, time and result, also when it was refused |
 | 8 | Mission history | Ended missions can be found, each with all its changes |
 | 9 | Ten robots | Ten simulated robots live on the map; load measured |
 | 10 | Browser test and CI | The main flow runs in Playwright on every push, and the built API starts |

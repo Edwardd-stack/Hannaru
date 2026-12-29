@@ -123,3 +123,17 @@ Newest last. Do not reopen one without a new fact.
 - **Consequence:** the check survives a restart and works with several API servers, because only one `UPDATE` can win.
   The text of the alarm says that the robot may still be moving. A late order may be driven for a moment before the
   robot is stopped at the next node.
+
+## 14. A command is recorded before it runs (2026-12-30)
+
+- **Context:** after an incident somebody asks who gave which command. A record written only after a success misses the
+  refused commands, and the ones during which the server crashed.
+- **Options:** a log line in every service method; triggers on the tables; one record after the command; one record
+  before it that gets the result afterwards.
+- **Decision:** an interceptor around every GraphQL mutation writes the record first and adds the result at the end. If the
+  record cannot be written, the command does not run. Commands refused because of the role never reach the
+  interceptor, so the guard records those. Only a fixed list of input fields is kept, so a password cannot get into the
+  log. A trigger refuses to change or delete a finished record.
+- **Consequence:** a new mutation is recorded without anybody thinking of it. A record without a result means that the end
+  is unknown, and the page says so. "Accepted" means that the platform took the command, not that the robot carried
+  it out (decision 11); the page shows the state of the mission next to it. Each command costs a few small queries more.
