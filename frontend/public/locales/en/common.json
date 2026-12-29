@@ -6,6 +6,16 @@
 	"language": "한국어",
 	"status": { "connecting": "Connecting", "live": "Live", "lost": "Connection lost · retrying" },
 	"map": { "label": "Map of {{site}}", "water": "Quayside water", "scale": "One stripe is {{metres}} m" },
+	"site": "Site",
+	"login": {
+		"title": "Log in",
+		"id": "ID",
+		"password": "Password",
+		"submit": "Log in",
+		"logout": "Log out",
+		"wrong": "The ID or password is wrong."
+	},
+	"role": { "OPERATOR": "Operator", "SITE_MANAGER": "Site manager", "ADMIN": "Administrator" },
 	"robots": "Robots",
 	"online": "{{online}} of {{total}} online",
 	"connection": {
@@ -18,7 +28,7 @@
 	"field": { "battery": "Battery", "position": "Position", "heading": "Heading", "updated": "Last report" },
 	"none": "None",
 	"empty": {
-		"site": "No site yet. Run npm run seed in the backend folder.",
+		"site": "You have no site yet. Ask an administrator to add you to one.",
 		"robots": "No robots are registered at this site.",
 		"error": "The server cannot be reached. Check that the API is running.",
 		"retry": "Try again"

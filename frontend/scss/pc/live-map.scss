@@ -33,6 +33,19 @@
 		font-weight: 600;
 	}
 
+	select.site-name {
+		max-width: 100%;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-weight: 600;
+	}
+
+	.member span {
+		color: $ink-soft;
+	}
+
 	.simulation {
 		padding: 0 8px;
 		border: 1px solid $ink;

@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next/pages';
-import type { LiveStatus } from '../../hooks/useLiveRobots';
 
-const TopBar = ({ siteName, status }: { siteName?: string; status: LiveStatus }) => {
+/** The same bar on every page. What depends on the login comes in as `children`. */
+const TopBar = ({ children }: { children?: ReactNode }) => {
 	const { t } = useTranslation();
 	const { locale, asPath } = useRouter();
 	const other = locale === 'en' ? 'ko' : 'en';
@@ -14,13 +15,10 @@ const TopBar = ({ siteName, status }: { siteName?: string; status: LiveStatus })
 				{locale === 'en' ? 'Hannaru' : '한나루'}
 				<span>{t('tagline')}</span>
 			</h1>
-			{siteName && <p className="site-name">{siteName}</p>}
 			<p className="simulation" title={t('simulationNote')}>
 				{t('simulation')}
 			</p>
-			<p className={`live-status ${status}`} role="status">
-				{t(`status.${status}`)}
-			</p>
+			{children}
 			<Link href={asPath} locale={other} lang={other} hrefLang={other}>
 				{t('language')}
 			</Link>

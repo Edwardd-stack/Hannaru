@@ -1,9 +1,17 @@
 import { gql, type TypedDocumentNode } from '@apollo/client';
+import type { Member } from '../../libs/types/member/member';
 import type { Robot } from '../../libs/types/robot/robot';
 import type { Site } from '../../libs/types/site/site';
 
-export const GET_SITES: TypedDocumentNode<{ getSites: Site[] }, Record<string, never>> = gql`
-	query GetSites {
+/** Who is logged in, and the sites they may see. */
+export const GET_SESSION: TypedDocumentNode<{ getMe: Member; getSites: Site[] }, Record<string, never>> = gql`
+	query GetSession {
+		getMe {
+			id
+			loginId
+			memberName
+			memberRole
+		}
 		getSites {
 			id
 			siteCode
