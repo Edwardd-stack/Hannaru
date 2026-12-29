@@ -1,7 +1,7 @@
 # State
 
-Updated: 2026-12-30. Stage: **1a, control core** (live map, login, missions, orders and cancellation finished,
-exit criteria not met yet).
+Updated: 2026-12-30. Stage: **1a, control core** (live map, login, missions, orders, cancellation and alarms
+finished, exit criteria not met yet).
 
 ## What works
 
@@ -22,7 +22,12 @@ exit criteria not met yet).
   the reason. See decision 11.
 - When the order cannot be sent, the mission stays PENDING and the robot stays free.
 - Cancelling a mission that a robot has sends it `cancelOrder`. The mission is CANCELLING, and the robot busy, until the
-  robot reports that it stopped. The request can be repeated. See decision 12.
+  robot reports that it stopped. The request is repeated until the robot answers. See decision 12.
+- A mission is failed when the robot does not accept the order within 10 seconds, or is silent for 60 seconds during the
+  mission. Time in which the API itself could not listen does not count. See decision 13.
+- Every failed mission raises an alarm on the screen of its site. It stays there until a member of the site acknowledges
+  it; the database keeps who did and when.
+- A robot that comes back still driving the order of a closed mission is asked to stop, without anybody doing anything.
 - Operators create and assign. Only site managers and admins cancel.
 - UI in Korean and English, on desktop and phone, with a choice of site.
 
@@ -31,14 +36,15 @@ exit criteria not met yet).
 | Check | Result |
 |---|---|
 | Simulator, pytest | 14 passed |
-| Backend, end-to-end with real PostgreSQL, Mosquitto and simulator container | 34 passed |
+| Backend, end-to-end with real PostgreSQL, Mosquitto and simulator container | 38 passed |
 | Frontend, vitest | 4 passed |
 | Type check, lint, build of both apps | clean |
 | By hand in the browser | login, wrong password, logout, two sites, member blocked during an API restart, English |
 | By hand, missions | create, assign, cancel, two windows live, operator refused, phone width |
 | By hand, orders | a robot carries a load from B3 to A2; a restart during a mission shows the failure |
 | By hand, cancellation | the robot stops at the next node; connection lost while cancelling, then asked again |
-| Both guards removed on purpose | the simultaneous-request tests fail, as they should |
+| By hand, alarms | simulator frozen during a mission and before an order: both alarms, acknowledged; the robot stopped by itself after waking |
+| Guards removed on purpose | the tests for simultaneous requests and for silent robots fail, as they should |
 | Built API (`node dist/...`) | starts |
 
 ## Known limits
@@ -49,12 +55,14 @@ exit criteria not met yet).
   must also close their connections.
 - Logging out removes the cookie from the browser; a stolen copy stays valid until it expires or the member is blocked.
 - No limit on login attempts.
-- Without an answer from the robot a mission stays ASSIGNED, and when an accepted robot disappears it stays ACCEPTED.
-  There is no timeout yet. A robot that is not online cannot be asked to cancel either.
-- A robot that restarts while it is cancelling forgets the request. The mission stays CANCELLING until someone asks again.
+- A mission failed because of silence does not mean that the robot stopped. It may still be moving, and the alarm says so.
+  Nothing on the platform can stop a robot that does not listen.
+- The time limits are the same for every robot and are constants in the code. A mission that hangs while its robot keeps
+  reporting is not noticed.
+- Alarms show only on the page. There is no sound, message or escalation, and no list of acknowledged alarms.
 - A load that was already picked up stays on the robot after a cancellation. Nobody is told to unload it yet.
 - `instantActionStates` of a robot grow until it restarts, because `clearInstantActions` is not sent.
-- An order is sent once. If that message is lost, it is not sent again.
+- An order is sent once. If that message is lost, it is not sent again: the mission fails after 10 seconds.
 - The robot gets the whole way at once. Nothing keeps two robots out of the same road yet.
 - A robot gets an order only when it stands within 1 m of a node of the site's roads. The simulated robot always stops at
   a node. A real one that stops between two nodes after a cancellation could not be sent on.
@@ -65,5 +73,5 @@ exit criteria not met yet).
 
 ## Next task
 
-Timeout and alarms. A robot that does not accept an order in time, or disappears during a mission, must raise an alarm
-that an operator confirms, and the mission must not stay open for ever.
+Audit log. Every command must leave a record of who gave it, when, and what came of it, including commands that were
+refused.

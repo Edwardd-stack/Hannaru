@@ -106,5 +106,20 @@ Newest last. Do not reopen one without a new fact.
   FAILED while it has no such order. If the order was already done, the mission is COMPLETED. The action id is always
   the same, so asking twice is harmless. This replaces the earlier rule "cancel an unanswered order after 5 seconds",
   which only guessed that the robot did not have it.
-- **Consequence:** CANCELLING counts as busy in decision 10. When the robot is not online the request is refused, because
-  a promise to stop it would be false.
+- **Consequence:** CANCELLING counts as busy in decision 10. The first version refused the
+  request when the robot was not online; decision 13 replaced that.
+
+## 13. Silence fails a mission, but never proves that the robot stopped (2026-12-30)
+
+- **Context:** a robot that does not answer sends nothing, so no message can move its mission on. The mission would stay
+  open and the robot busy for ever. A robot that returns may still be driving the old order.
+- **Options:** keep the mission open until a person closes it; a timer in memory per mission; a job queue in Redis; one
+  check that runs every second over the database.
+- **Decision:** every second one conditional `UPDATE` fails missions that were not accepted within 10 seconds, or whose
+  robot has been silent for 60 seconds (VDA 5050 asks for a `state` at least every 30). Arrival times come from the clock
+  of the database, not of the robot. The time counts only while the API is connected to the broker. The alarm is written
+  in the same transaction as the failure. When a robot reports an order whose mission is closed, it gets `cancelOrder`
+  until it answers. The same rule now repeats every cancellation, so cancelling is also possible while a robot is offline.
+- **Consequence:** the check survives a restart and works with several API servers, because only one `UPDATE` can win.
+  The text of the alarm says that the robot may still be moving. A late order may be driven for a moment before the
+  robot is stopped at the next node.
