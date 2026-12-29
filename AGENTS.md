@@ -19,7 +19,7 @@ Port and logistics robot control platform. Everything is simulated. Read `docs/S
 | `frontend/` | `npm run dev`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` |
 | `services/robot-simulator/` | `docker build --target test --build-context contracts=../../contracts/vda5050 .` |
 
-The backend tests need PostgreSQL, Mosquitto and the simulator image. They use their own database `hannaru_test`.
+The backend tests need PostgreSQL, Mosquitto and the simulator image. They use their own databases `hannaru_test_*`.
 
 ## Rules
 

@@ -20,12 +20,14 @@ Optional: a C# / ASP.NET Core WMS adapter.
 | # | Task | Done when |
 |---|---|---|
 | 1 | ~~First slice: one robot live on the map~~ | Done 2026-12-30 |
-| 2 | Login, roles, site membership | An operator cannot see another site, over GraphQL or Socket.IO |
+| 2 | ~~Login, roles, site membership~~ | Done 2026-12-30: an operator cannot see another site, over GraphQL or Socket.IO |
 | 3 | Missions and dispatch | Two simultaneous requests never give one mission to two robots, or one robot two missions |
 | 4 | Orders over VDA 5050, robot side in the simulator | A mission counts as accepted only when the robot's `state` reports the order |
 | 5 | Timeout and alarms | No acceptance in time: the mission is failed and an alarm is raised |
 | 6 | Audit log | Every command has issuer, time and result |
 | 7 | Ten robots | Ten simulated robots live on the map; load measured |
-| 8 | Browser test and CI | The main flow runs in Playwright on every push |
+| 8 | Browser test and CI | The main flow runs in Playwright on every push, and the built API starts |
+| 9 | New look | Several designs to compare, the owner chooses one; no logic changes |
 
-Before any public deployment: MQTT accounts with per-robot topic permissions, TLS, no public API without login.
+Before any public deployment: MQTT accounts with per-robot topic permissions, TLS, a limit on login attempts,
+a screen to manage members.

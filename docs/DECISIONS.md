@@ -61,3 +61,15 @@ Newest last. Do not reopen one without a new fact.
 
 - **Decision:** PostgreSQL, MQTT and the API listen on 127.0.0.1.
 - **Consequence:** the system cannot be opened from another device yet. That is intended.
+
+## 9. Login with a JWT in an httpOnly cookie, member read from the database (2026-12-30)
+
+- **Context:** GraphQL and Socket.IO need the same login. A blocked operator must be out at once.
+- **Options:** JWT in the `Authorization` header with the token in localStorage as in Nestar; server-side sessions; JWT
+  in a cookie.
+- **Decision:** JWT (HS256, 12 hours) in a cookie with `httpOnly` and `SameSite=Strict`. The token only names the member.
+  Role, status and sites come from the database each time. The guard is global: a query is closed unless it is marked
+  `@Public()`. The WebSocket upgrade checks the `Origin` header itself, because CORS does not cover it.
+- **Consequence:** page scripts cannot steal the token, and changed rights apply to the next request. The price is one
+  small query per request. The web app and the API must run on the same site (for example `app.` and `api.` of one
+  domain).
