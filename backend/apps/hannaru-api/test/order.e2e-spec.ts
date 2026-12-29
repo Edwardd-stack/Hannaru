@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { connectAsync, type MqttClient } from 'mqtt';
 import { nodeNear, type RoadMap, shortestPath } from '../src/libs/road-map.js';
-import type { VdaHeader, VdaOrder } from '../src/libs/types/vda5050.js';
+import type { VdaHeader, VdaInstantActions, VdaOrder } from '../src/libs/types/vda5050.js';
 import { addMember, addSite, graphql, type GraphqlAnswer, login, startTestApp, type TestApp } from './test-app.js';
 
 const MANUFACTURER = `e2e-${randomUUID().slice(0, 8)}`;
@@ -11,6 +11,7 @@ interface FakeRobot {
 	id: string;
 	serialNumber: string;
 	orders: (VdaHeader & VdaOrder)[];
+	cancels: (VdaHeader & VdaInstantActions)[];
 }
 
 let test: TestApp;
@@ -27,7 +28,7 @@ const addRobot = async (x: number | null = 6): Promise<FakeRobot> => {
 		 VALUES ($1, 'e2e', $2, $3, 'ONLINE', $4, 4, 1) RETURNING "id"`,
 		[siteId, MANUFACTURER, serialNumber, x],
 	);
-	const robot = { id, serialNumber, orders: [] };
+	const robot = { id, serialNumber, orders: [], cancels: [] };
 	robots.push(robot);
 	return robot;
 };
@@ -118,6 +119,11 @@ const working = (missionId: string) => ({
 
 const done = (missionId: string) => ({ orderId: missionId, actionStates: actions(missionId, 'FINISHED', 'FINISHED') });
 
+/** The answer to our cancelOrder. */
+const cancelState = (missionId: string, actionStatus: string) => ({
+	instantActionStates: [{ actionId: `${missionId}:cancelOrder`, actionType: 'cancelOrder', actionStatus }],
+});
+
 const rejection = (errorType: string, referenceKey: string, referenceValue: string) => ({
 	errors: [{ errorType, errorLevel: 'WARNING', errorReferences: [{ referenceKey, referenceValue }] }],
 });
@@ -130,9 +136,10 @@ beforeAll(async () => {
 	mqtt = await connectAsync(process.env.MQTT_URL!);
 	mqtt.on('message', (topic, payload) => {
 		const robot = robots.find(({ serialNumber }) => topic.split('/')[3] === serialNumber);
-		robot?.orders.push(JSON.parse(payload.toString()));
+		const received = topic.endsWith('/order') ? robot?.orders : robot?.cancels;
+		received?.push(JSON.parse(payload.toString()));
 	});
-	await mqtt.subscribeAsync(`vda5050/v3/${MANUFACTURER}/+/order`);
+	await mqtt.subscribeAsync(['order', 'instantActions'].map((name) => `vda5050/v3/${MANUFACTURER}/+/${name}`));
 });
 
 afterAll(async () => {
@@ -239,12 +246,83 @@ it('fails an accepted mission when an action fails or the robot has lost the ord
 	expect(await read(forgetting.missionId)).toEqual({ missionStatus: 'FAILED', failureCode: 'ORDER_LOST' });
 });
 
-it('does not cancel a mission that the robot has accepted, however old it is', async () => {
+it('asks the robot to stop, and cancels only when the robot has stopped', async () => {
 	const { robot, missionId } = await start();
 	await report(robot, working(missionId));
-	await test.db.query(`UPDATE "missions" SET "assignedAt" = now() - interval '1 hour' WHERE "id" = $1`, [missionId]);
-	expect((await cancel(missionId)).code).toBe('MISSION_WITH_ROBOT');
+	expect((await cancel(missionId)).data.cancelMission).toMatchObject({ missionStatus: 'CANCELLING' });
+	await vi.waitFor(() => expect(robot.cancels).toHaveLength(1));
+	expect(robot.cancels[0]).toMatchObject({
+		headerId: 0,
+		serialNumber: robot.serialNumber,
+		actions: [
+			{
+				actionType: 'cancelOrder',
+				actionId: `${missionId}:cancelOrder`,
+				blockingType: 'NONE',
+				actionParameters: [{ key: 'orderId', value: missionId }],
+			},
+		],
+	});
+
+	await report(robot, working(missionId)); // sent before the request arrived
+	const stopping = { ...working(missionId), actionStates: actions(missionId, 'FAILED', 'FAILED') };
+	await report(robot, { ...stopping, ...cancelState(missionId, 'RUNNING') });
+	expect(await read(missionId)).toEqual({ missionStatus: 'CANCELLING', failureCode: null });
+	expect((await assign(await createMission(), robot.id)).code).toBe('ROBOT_BUSY');
+
+	const stopped = { ...stopping, nodeStates: [], ...cancelState(missionId, 'FINISHED') };
+	await report(robot, stopped);
+	expect(await read(missionId)).toEqual({ missionStatus: 'CANCELLED', failureCode: null });
+	expect((await cancel(missionId)).code).toBe('MISSION_CLOSED');
+
+	const next = await createMission();
+	expect((await assign(next, robot.id)).code).toBeUndefined();
+	await report(robot, stopped); // the old cancellation says nothing about the new mission
+	expect((await read(next)).missionStatus).toBe('ASSIGNED');
+});
+
+it('completes a mission when the cancellation came too late', async () => {
+	const { robot, missionId } = await start();
+	await report(robot, working(missionId));
+	await cancel(missionId);
+	await report(robot, { ...done(missionId), ...cancelState(missionId, 'FAILED') });
+	expect((await read(missionId)).missionStatus).toBe('COMPLETED');
+});
+
+it('repeats a lost cancellation, and believes a robot that has no such order', async () => {
+	const { robot, missionId } = await start(); // the order got lost
+	await cancel(missionId);
+	await report(robot, {}); // this may also be a report from before the order
+	expect((await read(missionId)).missionStatus).toBe('CANCELLING');
+
+	expect((await cancel(missionId)).data.cancelMission).toMatchObject({ missionStatus: 'CANCELLING' });
+	await vi.waitFor(() => expect(robot.cancels).toHaveLength(2));
+	expect(robot.cancels[1].actions).toEqual(robot.cancels[0].actions);
+
+	const noOrder = rejection('NO_ORDER_TO_CANCEL', 'actionId', `${missionId}:cancelOrder`);
+	await report(robot, { ...noOrder, ...cancelState(missionId, 'FAILED') });
+	expect(await read(missionId)).toEqual({ missionStatus: 'CANCELLED', failureCode: null });
+});
+
+it('still tells why a mission failed while it was being cancelled', async () => {
+	const { robot, missionId } = await start();
+	await cancel(missionId);
+	await report(robot, rejection('START_NODE_OUT_OF_RANGE', 'orderId', missionId));
+	expect(await read(missionId)).toEqual({ missionStatus: 'FAILED', failureCode: 'START_NODE_OUT_OF_RANGE' });
+});
+
+it('changes nothing when the robot cannot be asked to stop', async () => {
+	const { MqttConnection } = await import('../src/mqtt/mqtt.connection.js');
+	const { robot, missionId } = await start();
+	await report(robot, working(missionId));
+
+	const connected = vi.spyOn(test.app.get(MqttConnection), 'isConnected', 'get').mockReturnValue(false);
+	expect((await cancel(missionId)).code).toBe('CANCEL_NOT_SENT');
+	connected.mockRestore();
+	await test.db.query(`UPDATE "robots" SET "connection" = 'CONNECTION_BROKEN' WHERE "id" = $1`, [robot.id]);
+	expect((await cancel(missionId)).code).toBe('CANCEL_NOT_SENT');
 	expect((await read(missionId)).missionStatus).toBe('ACCEPTED');
+	expect(robot.cancels).toEqual([]);
 });
 
 it('sends nothing when the robot is not on the road, and leaves the mission waiting', async () => {

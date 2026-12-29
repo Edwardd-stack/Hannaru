@@ -37,9 +37,9 @@ const assign = (missionId: string, robotId: string, cookie = operator): Promise<
 const cancel = (missionId: string, cookie = manager): Promise<GraphqlAnswer> =>
 	graphql(test, CANCEL, cookie, { missionId });
 
-/** Pretends that the order was sent long ago and that the robot never answered. */
-const noAnswer = (missionId: string): Promise<unknown> =>
-	test.db.query(`UPDATE "missions" SET "assignedAt" = now() - interval '1 minute' WHERE "id" = $1`, [missionId]);
+/** Closes a mission as if its robot had confirmed the cancellation. No robot answers here, see order.e2e-spec.ts. */
+const close = (missionId: string): Promise<unknown> =>
+	test.db.query(`UPDATE "missions" SET "missionStatus" = 'CANCELLED' WHERE "id" = $1`, [missionId]);
 
 const codesOf = (answers: GraphqlAnswer[]): string[] => answers.map(({ code }) => code ?? 'ok').toSorted();
 
@@ -72,9 +72,9 @@ it('creates, assigns and cancels a mission, and frees the robot again', async ()
 
 	const next = await createMission();
 	expect((await assign(next, robotId)).code).toBe('ROBOT_BUSY');
-	expect((await cancel(created.id)).code).toBe('MISSION_WITH_ROBOT'); // the robot may still accept
-	await noAnswer(created.id);
-	expect((await cancel(created.id)).data.cancelMission).toMatchObject({ missionStatus: 'CANCELLED', version: 3 });
+	expect((await cancel(created.id)).data.cancelMission).toMatchObject({ missionStatus: 'CANCELLING', version: 3 });
+	expect((await assign(next, robotId)).code).toBe('ROBOT_BUSY'); // until the robot says that it has stopped
+	await close(created.id);
 	expect((await assign(next, robotId)).code).toBeUndefined();
 
 	const open = (await graphql(test, GET, operator, { siteId: siteA })).data.getMissions;
@@ -89,8 +89,7 @@ it('gives one mission to only one of ten robots that are chosen at the same mome
 		const missionId = await createMission();
 		const answers = await Promise.all(robots.map((robotId) => assign(missionId, robotId)));
 		expect(codesOf(answers)).toEqual([...Array(9).fill('MISSION_NOT_PENDING'), 'ok']);
-		await noAnswer(missionId);
-		await cancel(missionId);
+		await close(missionId);
 	}
 });
 
@@ -100,8 +99,7 @@ it('gives one robot only one of ten missions that are assigned at the same momen
 		const missions = await Promise.all(Array.from({ length: 10 }, createMission));
 		const answers = await Promise.all(missions.map((missionId) => assign(missionId, robotId)));
 		expect(codesOf(answers)).toEqual([...Array(9).fill('ROBOT_BUSY'), 'ok']);
-		await Promise.all(missions.map(noAnswer));
-		await Promise.all(missions.map((missionId) => cancel(missionId)));
+		await Promise.all(missions.map(close));
 	}
 });
 
@@ -110,18 +108,13 @@ it('never leaves a cancelled mission with a robot at work', async () => {
 	for (let round = 0; round < 10; round++) {
 		const missionId = await createMission();
 		const [assigned, cancelled] = await Promise.all([assign(missionId, robotId), cancel(missionId)]);
-		// Whoever comes first wins, and the other one is told so.
-		expect([assigned.code, cancelled.code]).toEqual(
-			assigned.code ? ['MISSION_NOT_PENDING', undefined] : [undefined, 'MISSION_WITH_ROBOT'],
+		// Cancelled at once only when no robot got the order. Otherwise the robot has to stop first.
+		expect(cancelled.data.cancelMission).toMatchObject(
+			assigned.code ? { missionStatus: 'CANCELLED', robotId: null } : { missionStatus: 'CANCELLING', robotId },
 		);
-		await noAnswer(missionId);
-		await cancel(missionId);
+		expect([undefined, 'MISSION_NOT_PENDING']).toContain(assigned.code);
+		await close(missionId);
 	}
-	const [{ count }] = await test.db.query(
-		`SELECT count(*)::int FROM "missions" WHERE "robotId" = $1 AND "missionStatus" = 'ASSIGNED'`,
-		[robotId],
-	);
-	expect(count).toBe(0);
 });
 
 it('refuses robots that are lost, foreign or unknown, and stations that are not on the map', async () => {
@@ -171,14 +164,13 @@ it('sends every change live, to the browsers of the site only', async () => {
 	const [atA, atB] = await Promise.all([watch(operator, siteA), watch(foreigner, siteB)]);
 	const missionId = await createMission();
 	await assign(missionId, await addRobot(siteA));
-	await noAnswer(missionId);
 	await cancel(missionId);
 
 	await vi.waitFor(() => expect(atA).toHaveLength(3));
 	expect(atA.map(({ id, missionStatus, version }) => [id, missionStatus, version])).toEqual([
 		[missionId, 'PENDING', 1],
 		[missionId, 'ASSIGNED', 2],
-		[missionId, 'CANCELLED', 3],
+		[missionId, 'CANCELLING', 3],
 	]);
 	expect(atB).toEqual([]);
 });

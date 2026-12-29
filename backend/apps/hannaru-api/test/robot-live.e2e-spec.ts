@@ -24,6 +24,7 @@ let robotClient: MqttClient;
 let siteA: string;
 let siteB: string;
 let cookie: string;
+let manager: string;
 const sockets: Socket[] = [];
 
 const addRobot = (siteId: string, serialNumber: string): Promise<unknown> =>
@@ -88,6 +89,8 @@ beforeAll(async () => {
 	siteB = await addSite(test, 'E2E-B');
 	await addMember(test, 'both-sites', 'OPERATOR', [siteA, siteB]);
 	cookie = await login(test, 'both-sites');
+	await addMember(test, 'manager-a', 'SITE_MANAGER', [siteA]);
+	manager = await login(test, 'manager-a');
 	await addRobot(siteA, 'SIM-1');
 	await addRobot(siteA, 'A-1');
 	await addRobot(siteB, 'B-1');
@@ -104,7 +107,7 @@ it('has a database schema that matches the entities', async () => {
 	expect(upQueries.map(({ query }) => query)).toEqual([]);
 });
 
-it('lets a simulated robot carry out a mission, shows it live, and notices when the robot is lost', async () => {
+it('lets a simulated robot carry out one mission and cancel another, shows it live, and notices when the robot is lost', async () => {
 	const docker = promisify(execFile);
 	const container = `hannaru-${MANUFACTURER}`;
 	const received = await watchSite(siteA);
@@ -142,6 +145,23 @@ it('lets a simulated robot carry out a mission, shows it live, and notices when 
 
 		const saved = (await getRobots(siteA)).find(({ serialNumber }) => serialNumber === 'SIM-1');
 		expect(saved).toMatchObject({ connection: 'ONLINE', x: 16, y: 4 }); // at the dropoff
+
+		missions.length = 0;
+		const next = await graphql(test, create, cookie, { siteId: siteA, pickup: 'A3', dropoff: 'A1' });
+		const missionId = next.data.createMission.id;
+		expect((await graphql(test, assign, cookie, { ...input, missionId })).code).toBeUndefined();
+		await vi.waitFor(() => expect(missions.at(-1)?.missionStatus).toBe('ACCEPTED'), { timeout: 5000 });
+		const cancel = `mutation ($input: CancelMissionInput!) { cancelMission(input: $input) { missionStatus } }`;
+		expect((await graphql(test, cancel, manager, { missionId })).code).toBeUndefined();
+		await vi.waitFor(() => expect(missions.at(-1)?.missionStatus).toBe('CANCELLED'), { timeout: 10_000 });
+		expect(missions.map(({ missionStatus }) => missionStatus)).toEqual([
+			'PENDING',
+			'ASSIGNED',
+			'ACCEPTED',
+			'CANCELLING',
+			'CANCELLED',
+		]);
+		expect([26, 36]).toContain(ofSimulator().at(-1)?.x); // at a node, never between two
 	} finally {
 		await docker('docker', ['kill', container]);
 	}
