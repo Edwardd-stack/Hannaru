@@ -1,8 +1,8 @@
 import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { connect, type IPublishPacket, type ISubscriptionMap, type MqttClient } from 'mqtt';
-import type { VdaHeader, VdaOrder } from '../libs/types/vda5050.js';
-import { checkOrder, VDA_VERSION } from './vda5050.validator.js';
+import type { VdaHeader } from '../libs/types/vda5050.js';
+import { checkCommand, VDA_VERSION, type VdaCommands } from './vda5050.validator.js';
 
 /** The one connection to the broker. Its own module, so that missions can send without knowing who listens. */
 @Injectable()
@@ -37,22 +37,25 @@ export class MqttConnection implements OnApplicationShutdown {
 		return this.client?.connected ?? false;
 	}
 
-	/** Sends an order. Throws when it did not leave. That it left does not mean that the robot got it. */
-	public async sendOrder(robot: { manufacturer: string; serialNumber: string }, order: VdaOrder): Promise<void> {
-		const { manufacturer, serialNumber } = robot;
-		const topic = `vda5050/v3/${manufacturer}/${serialNumber}/order`;
+	/** Sends a robot a command. Throws when it did not leave. That it left does not mean that the robot got it. */
+	public async send<T extends keyof VdaCommands>(
+		{ manufacturer, serialNumber }: { manufacturer: string; serialNumber: string },
+		name: T,
+		body: VdaCommands[T],
+	): Promise<void> {
+		const topic = `vda5050/v3/${manufacturer}/${serialNumber}/${name}`;
 		const headerId = this.headerIds.get(topic) ?? 0;
 		this.headerIds.set(topic, headerId + 1);
 		const timestamp = new Date().toISOString();
-		const message: VdaHeader & VdaOrder = {
+		const message: VdaHeader & VdaCommands[T] = {
 			headerId,
 			timestamp,
 			version: VDA_VERSION,
 			manufacturer,
 			serialNumber,
-			...order,
+			...body,
 		};
-		checkOrder(message);
+		checkCommand(name, message);
 		if (!this.client || !this.isConnected) throw new Error('No connection to the MQTT broker');
 		await this.client.publishAsync(topic, JSON.stringify(message), { qos: 0 });
 	}

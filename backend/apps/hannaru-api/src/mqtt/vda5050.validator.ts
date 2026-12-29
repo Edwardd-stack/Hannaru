@@ -3,11 +3,17 @@ import { resolve } from 'node:path';
 import type { ValidateFunction } from 'ajv';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { default as addFormats } from 'ajv-formats';
-import type { VdaConnection, VdaState } from '../libs/types/vda5050.js';
+import type { VdaConnection, VdaInstantActions, VdaOrder, VdaState } from '../libs/types/vda5050.js';
 
 export const VDA_VERSION = '3.0.1';
 
 export type VdaMessage = { topic: 'state'; body: VdaState } | { topic: 'connection'; body: VdaConnection };
+
+/** What we send to robots, by topic. */
+export interface VdaCommands {
+	order: VdaOrder;
+	instantActions: VdaInstantActions;
+}
 
 // The commands in package.json start in backend/. A container can set another place.
 const SCHEMA_DIR = resolve(process.env.VDA5050_SCHEMA_DIR ?? '../contracts/vda5050/schemas');
@@ -21,11 +27,15 @@ const compile = (name: string): ValidateFunction =>
 
 const validators: Record<string, ValidateFunction> = { state: compile('state'), connection: compile('connection') };
 
-const orderSchema = compile('order');
+const commandValidators: Record<keyof VdaCommands, ValidateFunction> = {
+	order: compile('order'),
+	instantActions: compile('instantActions'),
+};
 
-/** Throws when one of our own orders is not valid VDA 5050. */
-export const checkOrder = (order: unknown): void => {
-	if (!orderSchema(order)) throw new Error(ajv.errorsText(orderSchema.errors));
+/** Throws when one of our own messages is not valid VDA 5050. */
+export const checkCommand = (topic: keyof VdaCommands, message: unknown): void => {
+	const validate = commandValidators[topic];
+	if (!validate(message)) throw new Error(ajv.errorsText(validate.errors));
 };
 
 /** Reads a message from a robot. Throws when it is not valid VDA 5050, or speaks for another robot. */

@@ -18,6 +18,8 @@ export interface VdaState extends VdaHeader {
 	nodeStates: unknown[];
 	edgeStates: unknown[];
 	actionStates: { actionId: string; actionStatus: string }[];
+	/** Actions outside the order, such as `cancelOrder`. The robot keeps them until it restarts. */
+	instantActionStates: { actionId: string; actionStatus: string }[];
 	errors: { errorType: string; errorReferences?: { referenceKey: string; referenceValue: string }[] }[];
 	driving: boolean;
 	mobileRobotPosition?: { x: number; y: number; theta: number; mapId: string; localized: boolean };
@@ -42,4 +44,13 @@ export interface VdaOrder {
 		actions: VdaAction[];
 	}[];
 	edges: { edgeId: string; sequenceId: number; released: boolean; actions: VdaAction[] }[];
+}
+
+export interface VdaInstantActions {
+	actions: {
+		actionType: 'cancelOrder';
+		actionId: string;
+		blockingType: 'NONE';
+		actionParameters: { key: string; value: string }[];
+	}[];
 }

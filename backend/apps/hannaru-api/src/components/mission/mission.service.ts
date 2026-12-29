@@ -8,6 +8,7 @@ import type {
 	MissionsInquiry,
 } from '../../libs/dto/mission/mission.input.js';
 import { MissionRefusal, MissionStatus } from '../../libs/enums/mission.enum.js';
+import { RobotConnection } from '../../libs/enums/robot.enum.js';
 import { MapAreaType } from '../../libs/enums/site.enum.js';
 import { nodeNear } from '../../libs/road-map.js';
 import type { VdaState } from '../../libs/types/vda5050.js';
@@ -18,9 +19,9 @@ import { RobotEntity } from '../../schemas/Robot.entity.js';
 import { SiteEntity } from '../../schemas/Site.entity.js';
 import { SocketGateway } from '../../socket/socket.gateway.js';
 import { SiteService } from '../site/site.service.js';
-import { buildOrder, readProgress } from './mission.order.js';
+import { buildCancel, buildOrder, readProgress } from './mission.order.js';
 
-const WITH_ROBOT = [MissionStatus.ASSIGNED, MissionStatus.ACCEPTED];
+const WITH_ROBOT = [MissionStatus.ASSIGNED, MissionStatus.ACCEPTED, MissionStatus.CANCELLING];
 const OPEN = In([MissionStatus.PENDING, ...WITH_ROBOT]);
 
 /** The robot refuses an order that does not start where it stands, so the nearest node must be this near. */
@@ -98,23 +99,22 @@ export class MissionService {
 	}
 
 	/**
-	 * Cancels a mission that no robot works on. An order that was just sent may still be accepted, and an accepted one
-	 * is stopped only by the robot itself, so both are refused.
+	 * Cancels a waiting mission at once. A robot with an order is asked to stop, and the mission is only CANCELLED when
+	 * the robot reports that it has. A request can get lost, so it may be repeated while the mission is CANCELLING.
 	 */
-	public async cancelMission(member: MemberEntity, { missionId }: CancelMissionInput): Promise<MissionEntity> {
-		await this.checkAccess(member, missionId);
-		const mission = await this.change(
-			{ id: missionId, missionStatus: In([MissionStatus.PENDING, MissionStatus.ASSIGNED]) },
-			{ missionStatus: MissionStatus.CANCELLED },
-			`("missionStatus" = 'PENDING' OR "assignedAt" < now() - interval '5 seconds')`,
-		);
-		if (mission) {
-			this.socketGateway.sendMission(mission);
-			return mission;
-		}
-		throw (await this.missionRepository.existsBy({ id: missionId, missionStatus: In(WITH_ROBOT) }))
-			? refusal(MissionRefusal.MISSION_WITH_ROBOT, 'The robot has the order')
-			: refusal(MissionRefusal.MISSION_CLOSED, 'The mission is already closed');
+	public async cancelMission(member: MemberEntity, { missionId: id }: CancelMissionInput): Promise<MissionEntity> {
+		await this.checkAccess(member, id);
+		const mission =
+			(await this.change({ id, missionStatus: MissionStatus.PENDING }, { missionStatus: MissionStatus.CANCELLED })) ??
+			(await this.missionRepository.manager.transaction(async (manager) => {
+				const where = { id, missionStatus: In(WITH_ROBOT) };
+				const stopping = await this.change(where, { missionStatus: MissionStatus.CANCELLING }, undefined, manager);
+				if (stopping) await this.sendCancel(manager, stopping);
+				return stopping;
+			}));
+		if (!mission) throw refusal(MissionRefusal.MISSION_CLOSED, 'The mission is already closed');
+		this.socketGateway.sendMission(mission);
+		return mission;
 	}
 
 	/** Moves the mission of a robot on after a new report from it. */
@@ -135,10 +135,21 @@ export class MissionService {
 		const order = buildOrder(mission, site, start);
 		if (!order) throw refusal(MissionRefusal.NO_ROUTE, 'No road leads to the stations');
 		try {
-			await this.mqttConnection.sendOrder(robot, order);
+			await this.mqttConnection.send(robot, 'order', order);
 		} catch (error) {
 			this.logger.error(`Order ${mission.id} was not sent: ${(error as Error).message}`);
 			throw refusal(MissionRefusal.ORDER_NOT_SENT, 'The order could not be sent to the robot');
+		}
+	}
+
+	private async sendCancel(manager: EntityManager, mission: MissionEntity): Promise<void> {
+		const robot = await manager.findOneByOrFail(RobotEntity, { id: mission.robotId! });
+		try {
+			if (robot.connection !== RobotConnection.ONLINE) throw new Error('the robot is not online');
+			await this.mqttConnection.send(robot, 'instantActions', buildCancel(mission));
+		} catch (error) {
+			this.logger.error(`Order ${mission.id} was not cancelled: ${(error as Error).message}`);
+			throw refusal(MissionRefusal.CANCEL_NOT_SENT, 'The robot could not be asked to stop');
 		}
 	}
 
