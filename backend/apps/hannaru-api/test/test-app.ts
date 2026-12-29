@@ -42,11 +42,14 @@ export const startTestApp = async (): Promise<TestApp> => {
 
 export const PASSWORD = 'only-for-tests';
 
+/** The stacks of every test site. */
+export const STATIONS = ['A1', 'A2', 'A3'];
+
 export const addSite = async ({ db }: TestApp, code: string): Promise<string> => {
 	const [{ id }] = await db.query(
-		`INSERT INTO "sites" ("siteCode", "siteNameKo", "siteNameEn", "mapWidth", "mapHeight")
-		 VALUES ($1, $1, $1, 120, 60) RETURNING "id"`,
-		[code],
+		`INSERT INTO "sites" ("siteCode", "siteNameKo", "siteNameEn", "mapWidth", "mapHeight", "mapAreas")
+		 VALUES ($1, $1, $1, 120, 60, $2) RETURNING "id"`,
+		[code, JSON.stringify(STATIONS.map((label) => ({ type: 'STACK', label, x: 0, y: 0, width: 9, height: 9 })))],
 	);
 	return id;
 };
