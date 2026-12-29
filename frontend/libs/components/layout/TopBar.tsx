@@ -11,10 +11,7 @@ const TopBar = ({ children }: { children?: ReactNode }) => {
 
 	return (
 		<header className="top-bar">
-			<h1>
-				{locale === 'en' ? 'Hannaru' : '한나루'}
-				<span>{t('tagline')}</span>
-			</h1>
+			<h1>{locale === 'en' ? 'Hannaru' : '한나루'}</h1>
 			<p className="simulation" title={t('simulationNote')}>
 				{t('simulation')}
 			</p>

@@ -1,14 +1,18 @@
-// The palette of a paper sea chart: buff land, pale blue water, magenta for everything that is live.
-$paper: #fbfaf4;
-$land: #f3e6bd;
-$lane: #fbf5e1;
-$stack: #dcc98f;
-$water: #bfdfee;
-$water-ink: #1f5f7d;
-$ink: #1d2a33;
-$ink-soft: #55646e;
-$rule: #cfccbe;
-$live: #a3195b;
-$lost: #6b7378;
+// The view from a control tower by day. Scenery uses no strong blue, green or red: they show the state of robots.
+$white: #fff;
+$mist: #eef2f4;
+$sea: #a9dbe6;
+$ink: #10303b;
+$ink-soft: #53656d;
+$rule: #e1e7ea;
+$border: #b4c1c7;
+
+$drive: #0b5fd8;
+$drive-ink: #0a52bb;
+$charge: #0b7a55;
+$idle: #3d5058;
+$lost: #cc2b2b;
+$lost-ink: #b32020;
+$away: #6b7a81;
 
 $mobile: 900px;

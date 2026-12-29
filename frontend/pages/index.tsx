@@ -11,6 +11,7 @@ import RobotPanel from '../libs/components/map/RobotPanel';
 import SiteMap from '../libs/components/map/SiteMap';
 import MissionPanel from '../libs/components/mission/MissionPanel';
 import { MemberRole } from '../libs/enums/member.enum';
+import { MapAreaType } from '../libs/enums/site.enum';
 import { useLiveSite } from '../libs/hooks/useLiveSite';
 import { useSession } from '../libs/hooks/useSession';
 import { getTranslations } from '../libs/i18n';
@@ -24,6 +25,7 @@ const LiveMapPage = () => {
 	const { member, sites, site, isLoggedOut, error, loading } = session;
 	const { robots, missions, alarms, status } = useLiveSite(site?.id);
 	const liveStatus = error ? 'lost' : status;
+	const isPort = site?.mapAreas.some(({ type }) => type === MapAreaType.WATER);
 
 	return (
 		<div className="control-room">
@@ -47,9 +49,11 @@ const LiveMapPage = () => {
 			</TopBar>
 			{member && site ? (
 				<main className="live-view">
-					<div>
+					<div className={isPort ? 'view port' : 'view'}>
 						<AlarmPanel key={`alarms-${site.id}`} alarms={alarms} robots={robots} isLive={status === 'live'} />
-						<SiteMap site={site} siteName={siteNameOf(site, locale)} robots={robots} />
+						<SiteMap site={site} siteName={siteNameOf(site, locale)} robots={robots} missions={missions} />
+					</div>
+					<div className="lists">
 						<MissionPanel
 							key={site.id}
 							member={member}
@@ -58,8 +62,8 @@ const LiveMapPage = () => {
 							missions={missions}
 							isLive={status === 'live'}
 						/>
+						<RobotPanel robots={robots} missions={missions} loading={status === 'connecting'} />
 					</div>
-					<RobotPanel robots={robots} loading={status === 'connecting'} />
 				</main>
 			) : (
 				<SessionNotice {...session} />

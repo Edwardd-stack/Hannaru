@@ -24,8 +24,8 @@ const AlarmPanel = ({ alarms, robots, isLive }: AlarmPanelProps) => {
 
 	if (alarms.length === 0 && !refusal) return null;
 	return (
-		<section className="alarm-panel">
-			<h2>{t('alarm.title', { count: alarms.length })}</h2>
+		<section className="alarm-panel" aria-label={t('alarm.title', { count: alarms.length })}>
+			{alarms.length > 1 && <h2>{t('alarm.title', { count: alarms.length })}</h2>}
 			{refusal && (
 				<Alert severity="info" onClose={clearRefusal}>
 					{t(refusal)}
@@ -35,9 +35,11 @@ const AlarmPanel = ({ alarms, robots, isLive }: AlarmPanelProps) => {
 				<Alert
 					key={id}
 					severity="error"
+					variant="filled"
+					icon={false}
 					action={
 						<Button
-							size="small"
+							variant="contained"
 							color="inherit"
 							disabled={!isLive || loading}
 							onClick={() => void run(() => acknowledgeAlarm({ variables: { input: { alarmId: id } } }))}
