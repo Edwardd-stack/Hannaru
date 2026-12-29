@@ -175,3 +175,16 @@ Newest last. Do not reopen one without a new fact.
   database for every run keeps test missions out of the demo site. The simulated robots drive four times as fast.
 - **Consequence:** one test covers every part at once, but it needs the ports of the development servers, and a failure does
   not name the part. The trace that CI keeps shows each step. Rules and edge cases stay in the faster backend tests.
+
+## 18. The map as a view from a control tower, drawn in plain SVG (2026-12-30)
+
+- **Context:** the first look, a flat sea chart, did not show at first sight that this is a port with robots. The owner
+  compared six designs and chose the view from a control tower.
+- **Options:** the flat map in other colours; a diagonal (isometric) view; a view from the front with perspective. Drawn
+  with a 3D library, as a picture, or as SVG.
+- **Decision:** the view from the front, because left and right stay as they are on the site and no road is hidden. A
+  small function turns metres into pixels (`frontend/libs/tower.ts`), so every site is drawn from its own map data. SVG
+  needs no new library, stays sharp and keeps texts readable for screen readers and tests. Phones get a steeper view with
+  larger numbers. Scenery uses no strong blue, green or red, because these show the state of robots and alarms.
+- **Consequence:** distances cannot be measured on the picture any more; the exact position is in the list of robots.
+  The view cannot be turned or zoomed. Scenery makes it look like a port, so STATE.md says what of it is not data.
