@@ -82,6 +82,22 @@ const stateMessage = (serialNumber: string, x: number, timestamp: Date) => ({
 const publishState = (serialNumber: string, body: unknown): Promise<unknown> =>
 	robotClient.publishAsync(`vda5050/v3/${MANUFACTURER}/${serialNumber}/state`, JSON.stringify(body));
 
+const docker = promisify(execFile);
+
+/** Starts the same image as `docker compose --profile sim up`: one robot for every start. */
+const startSimulator = (container: string, serial: string, starts: string, speed: number): Promise<unknown> => {
+	const environment = {
+		MANUFACTURER,
+		SERIAL_NUMBER: serial,
+		MAP_ID: 'E2E-A',
+		STARTS: starts,
+		SPEED: speed,
+	};
+	const run = ['compose', '-f', '../docker-compose.yml', '--profile', 'sim', 'run', '--rm', '-d', '--name', container];
+	const variables = Object.entries(environment).flatMap(([name, value]) => ['-e', `${name}=${value}`]);
+	return docker('docker', run.concat(variables, 'robot-simulator'));
+};
+
 beforeAll(async () => {
 	test = await startTestApp();
 	robotClient = await connectAsync(process.env.MQTT_URL!);
@@ -108,19 +124,13 @@ it('has a database schema that matches the entities', async () => {
 });
 
 it('lets a simulated robot carry out one mission and cancel another, shows it live, and notices when the robot is lost', async () => {
-	const docker = promisify(execFile);
 	const container = `hannaru-${MANUFACTURER}`;
 	const received = await watchSite(siteA);
 	const missions: { missionStatus: string; version: number }[] = [];
 	sockets.at(-1)!.on('missionUpdated', (mission) => missions.push(mission));
 	const ofSimulator = () => received.filter(({ serialNumber }) => serialNumber === 'SIM-1');
 
-	// The same image that `docker compose --profile sim up` starts.
-	const environment = [`MANUFACTURER=${MANUFACTURER}`, 'SERIAL_NUMBER=SIM-1', 'MAP_ID=E2E-A', 'SPEED=8'].flatMap(
-		(e) => ['-e', e],
-	);
-	const run = ['compose', '-f', '../docker-compose.yml', '--profile', 'sim', 'run', '--rm', '-d', '--name', container];
-	await docker('docker', run.concat(environment, 'robot-simulator'));
+	await startSimulator(container, 'SIM-1', '6,4', 8);
 	try {
 		await vi.waitFor(() => expect(ofSimulator().at(-1)).toMatchObject({ connection: 'ONLINE', x: 6, y: 4 }), {
 			timeout: 10_000,
@@ -172,6 +182,52 @@ it('lets a simulated robot carry out one mission and cancel another, shows it li
 	// Remove the retained last will, so that the broker does not keep test robots.
 	await robotClient.publishAsync(`vda5050/v3/${MANUFACTURER}/SIM-1/connection`, '', { retain: true, qos: 1 });
 }, 45_000);
+
+it('lets ten simulated robots work at the same time, each on its own mission', async () => {
+	const container = `hannaru-${MANUFACTURER}-ten`;
+	const serials = Array.from({ length: 10 }, (_, i) => `TEN-${String(i + 1).padStart(2, '0')}`);
+	for (const serial of serials) await addRobot(siteA, serial);
+	const received = await watchSite(siteA);
+	const statuses = new Map<string, string>();
+	sockets.at(-1)!.on('missionUpdated', ({ id, missionStatus }) => statuses.set(id, missionStatus));
+	const latest = () => new Map(received.map((robot) => [robot.serialNumber, robot]));
+
+	// Three start at the start, three at A1, two at A2 and two at A3.
+	const starts = serials.map((_, i) => `${6 + (i % 4) * 10},4`);
+	await startSimulator(container, 'TEN-01', starts.join(' '), 8);
+	try {
+		await vi.waitFor(
+			() => {
+				const places = serials.map((serial) => latest().get(serial)).map((robot) => [robot?.connection, robot?.x]);
+				expect(places).toEqual(serials.map((_, i) => ['ONLINE', 6 + (i % 4) * 10]));
+			},
+			{ timeout: 10_000, interval: 100 },
+		);
+		const create = `mutation ($input: MissionInput!) { createMission(input: $input) { id } }`;
+		const assign = `mutation ($input: AssignMissionInput!) { assignMission(input: $input) { id } }`;
+		const missionIds = await Promise.all(
+			serials.map(async (serial) => {
+				const created = await graphql(test, create, cookie, { siteId: siteA, pickup: 'A2', dropoff: 'A3' });
+				const missionId: string = created.data.createMission.id;
+				const answer = await graphql(test, assign, cookie, { missionId, robotId: latest().get(serial)!.id });
+				expect(answer.code).toBeUndefined();
+				return missionId;
+			}),
+		);
+		await vi.waitFor(() => expect(missionIds.map((id) => statuses.get(id))).toEqual(serials.map(() => 'COMPLETED')), {
+			timeout: 20_000,
+			interval: 100,
+		});
+		expect(serials.map((serial) => latest().get(serial)!.x)).toEqual(serials.map(() => 36)); // all at A3
+	} finally {
+		await docker('docker', ['stop', container]);
+	}
+	const connections = () => serials.map((serial) => latest().get(serial)!.connection);
+	await vi.waitFor(() => expect(connections()).toEqual(serials.map(() => 'OFFLINE')), { timeout: 5000 });
+	for (const serial of serials) {
+		await robotClient.publishAsync(`vda5050/v3/${MANUFACTURER}/${serial}/connection`, '', { retain: true, qos: 1 });
+	}
+}, 60_000);
 
 it('ignores duplicate, late, invalid and foreign messages', async () => {
 	const received = await watchSite(siteA);
