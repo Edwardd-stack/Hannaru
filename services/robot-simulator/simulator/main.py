@@ -1,8 +1,9 @@
-"""Connects one simulated robot to the MQTT broker and lets it drive."""
+"""Connects one simulated robot to the MQTT broker and lets it carry out orders."""
 
 import json
 import logging
 import os
+import queue
 import signal
 import threading
 
@@ -21,7 +22,10 @@ def main() -> None:
         manufacturer=os.environ.get("MANUFACTURER", "hannaru"),
         serial_number=os.environ.get("SERIAL_NUMBER", "HNR-001"),
         map_id=os.environ.get("MAP_ID", "SIM-A"),
+        speed=float(os.environ.get("SPEED", "2")),
     )
+    # The network thread only puts orders here. The loop below is the only one that changes the robot.
+    orders: queue.SimpleQueue[bytes] = queue.SimpleQueue()
     connection_topic = robot.topic("connection")
     stop = threading.Event()
     for name in (signal.SIGTERM, signal.SIGINT):
@@ -40,13 +44,20 @@ def main() -> None:
             return
         log.info("%s is online", robot.serial_number)
         client.publish(connection_topic, json.dumps(robot.connection("ONLINE")), qos=1, retain=True)
+        client.subscribe(robot.topic("order"), qos=0)
 
     client.on_connect = on_connect
+    client.on_message = lambda _client, _userdata, message: orders.put(message.payload)
     client.on_disconnect = lambda *args: log.warning("disconnected: %s", args[3])
     client.connect_async(os.environ.get("MQTT_HOST", "localhost"), int(os.environ.get("MQTT_PORT", "1883")), keepalive=10)
     client.loop_start()
 
     while not stop.wait(PERIOD):
+        while not orders.empty():
+            try:
+                robot.receive_order(json.loads(orders.get()))
+            except ValueError:
+                log.warning("ignored an order that is not JSON")
         robot.step(PERIOD)
         # Without a connection the message is dropped: an old position is worth nothing later.
         if client.is_connected():
