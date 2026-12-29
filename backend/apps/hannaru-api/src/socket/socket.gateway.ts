@@ -10,6 +10,7 @@ import { isUUID } from 'class-validator';
 import type { Server, Socket } from 'socket.io';
 import { AuthService } from '../components/auth/auth.service.js';
 import { SiteService } from '../components/site/site.service.js';
+import type { AlarmEntity } from '../schemas/Alarm.entity.js';
 import type { MissionEntity } from '../schemas/Mission.entity.js';
 import type { RobotEntity } from '../schemas/Robot.entity.js';
 
@@ -51,6 +52,10 @@ export class SocketGateway implements OnGatewayInit<Server> {
 
 	public sendMission(mission: MissionEntity): void {
 		this.server.to(roomOf(mission.siteId)).emit('missionUpdated', mission);
+	}
+
+	public sendAlarm(alarm: AlarmEntity): void {
+		this.server.to(roomOf(alarm.siteId)).emit('alarmUpdated', alarm);
 	}
 
 	/** Lets a logged-in member connect until the login expires. Returns the reason when it does not. */
