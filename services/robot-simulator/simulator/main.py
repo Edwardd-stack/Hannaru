@@ -24,8 +24,13 @@ def main() -> None:
         map_id=os.environ.get("MAP_ID", "SIM-A"),
         speed=float(os.environ.get("SPEED", "2")),
     )
-    # The network thread only puts orders here. The loop below is the only one that changes the robot.
-    orders: queue.SimpleQueue[bytes] = queue.SimpleQueue()
+    # The network thread only puts messages here. The loop below is the only one that changes the robot. One queue
+    # for both topics, so that a cancellation never overtakes its order.
+    commands: queue.SimpleQueue[tuple[str, bytes]] = queue.SimpleQueue()
+    receive = {
+        robot.topic("order"): robot.receive_order,
+        robot.topic("instantActions"): robot.receive_instant_actions,
+    }
     connection_topic = robot.topic("connection")
     stop = threading.Event()
     for name in (signal.SIGTERM, signal.SIGINT):
@@ -44,20 +49,21 @@ def main() -> None:
             return
         log.info("%s is online", robot.serial_number)
         client.publish(connection_topic, json.dumps(robot.connection("ONLINE")), qos=1, retain=True)
-        client.subscribe(robot.topic("order"), qos=0)
+        client.subscribe([(topic, 0) for topic in receive])
 
     client.on_connect = on_connect
-    client.on_message = lambda _client, _userdata, message: orders.put(message.payload)
+    client.on_message = lambda _client, _userdata, message: commands.put((message.topic, message.payload))
     client.on_disconnect = lambda *args: log.warning("disconnected: %s", args[3])
     client.connect_async(os.environ.get("MQTT_HOST", "localhost"), int(os.environ.get("MQTT_PORT", "1883")), keepalive=10)
     client.loop_start()
 
     while not stop.wait(PERIOD):
-        while not orders.empty():
+        while not commands.empty():
+            topic, payload = commands.get()
             try:
-                robot.receive_order(json.loads(orders.get()))
+                receive[topic](json.loads(payload))
             except ValueError:
-                log.warning("ignored an order that is not JSON")
+                log.warning("ignored a message that is not JSON on %s", topic)
         robot.step(PERIOD)
         # Without a connection the message is dropped: an old position is worth nothing later.
         if client.is_connected():

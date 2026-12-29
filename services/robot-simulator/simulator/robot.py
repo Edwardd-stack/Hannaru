@@ -60,6 +60,8 @@ class Robot:
         self._action_left = 0.0
         self._last_node = {"nodeId": "", "sequenceId": 0}
         self._error: dict | None = None
+        self._instant_actions: list[dict] = []  # their states, kept until a restart
+        self._cancel: dict | None = None  # the state of the cancelOrder that is being carried out
 
     def topic(self, name: str) -> str:
         return f"vda5050/v3/{self.manufacturer}/{self.serial_number}/{name}"
@@ -128,8 +130,61 @@ class Robot:
         if not same_map or distance > START_TOLERANCE:
             raise Rejected("START_NODE_OUT_OF_RANGE", "The robot is not at the first node", orderId=order_id)
 
+    def receive_instant_actions(self, message: object) -> None:
+        """Takes `cancelOrder`, the only instant action it knows, and refuses all others."""
+        try:
+            actions = [
+                (
+                    str(action["actionId"]),
+                    str(action["actionType"]),
+                    {parameter["key"]: parameter["value"] for parameter in action.get("actionParameters", [])},
+                )
+                for action in message["actions"]
+            ]
+        except (AttributeError, KeyError, TypeError):
+            self._error = Rejected("VALIDATION_FAILURE", "The instant actions are not complete").error
+            return
+        for action_id, action_type, parameters in actions:
+            if any(state["actionId"] == action_id for state in self._instant_actions):
+                continue  # The same action once more.
+            state = {"actionId": action_id, "actionType": action_type, "actionStatus": "RUNNING"}
+            self._instant_actions.append(state)
+            try:
+                if action_type != "cancelOrder":
+                    raise Rejected("INVALID_INSTANT_ACTION", "The robot only knows cancelOrder", actionId=action_id)
+                self._cancel_order(state, parameters.get("orderId"))
+            except Rejected as rejected:
+                state["actionStatus"] = "FAILED"
+                self._error = rejected.error
+
+    def _cancel_order(self, state: dict, order_id: str | None) -> None:
+        """Drops what is left of the order, but drives on to the next node: only there it can take a new order."""
+        if not self.busy or self._cancel or order_id not in (None, self._order["orderId"]):
+            raise Rejected("NO_ORDER_TO_CANCEL", "This order is not active", actionId=state["actionId"])
+        for action in self._actions:
+            if action["actionStatus"] == "WAITING":
+                action["actionStatus"] = "FAILED"
+        # A pick or drop that has begun is finished, so that no load hangs in between.
+        running = {action["actionId"] for action in self._actions if action["actionStatus"] == "RUNNING"}
+        at_node = bool(self._to_run) or self._last_node.get("nodePosition", {}).items() >= {"x": self.x, "y": self.y}.items()
+        self._to_run = [action for action in self._to_run if action["actionId"] in running]
+        self._nodes = [] if at_node else [self._nodes[0] | {"actions": []}]
+        self._edges = [edge for edge in self._edges if self._nodes and edge["sequenceId"] < self._nodes[0]["sequenceId"]]
+        self._cancel = state
+        self._finish_cancel()
+
+    def _finish_cancel(self) -> None:
+        if self._cancel and not self.busy:
+            self._cancel["actionStatus"] = "FINISHED"
+            self._cancel = None
+
     def step(self, seconds: float) -> None:
-        """Works on the order for a while, or charges when the battery is low."""
+        """Lets the robot work for a while."""
+        self._work(seconds)
+        self._finish_cancel()
+
+    def _work(self, seconds: float) -> None:
+        """Works on the order, or charges when the battery is low."""
         left = seconds
         while left > 1e-9:
             if self.charging:
@@ -190,7 +245,7 @@ class Robot:
             "nodeStates": [{key: node[key] for key in ("nodeId", "sequenceId", "released")} for node in self._nodes],
             "edgeStates": [{key: edge[key] for key in ("edgeId", "sequenceId", "released")} for edge in self._edges],
             "actionStates": [dict(action) for action in self._actions],
-            "instantActionStates": [],
+            "instantActionStates": [dict(action) for action in self._instant_actions],
             "loads": [{"loadType": "SIMULATED"}] if self.loaded else [],
             "driving": self.driving,
             "mobileRobotPosition": {

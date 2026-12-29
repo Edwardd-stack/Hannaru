@@ -4,8 +4,12 @@ One simulated robot that speaks VDA 5050 over MQTT. It sends its state twice a s
 still until it gets an `order`. Then it drives from node to node and picks and drops on the way (3 seconds each).
 
 It refuses an order with the error names of VDA 5050 when another order is active, the first node is more than 1 m
-away, or an action is not `pick` or `drop`. The same order twice changes nothing. Not supported yet: order updates,
-a horizon, and `cancelOrder`.
+away, or an action is not `pick` or `drop`. The same order twice changes nothing. Not supported yet: order updates
+and a horizon.
+
+`cancelOrder` drops the rest of the order. A pick or drop that has begun is finished, and between two nodes the robot
+drives on to the next one, because only there it can take a new order. Until it stands, the action is `RUNNING`. A load
+that was already picked up stays on the robot.
 
 ```bash
 docker compose --profile sim up -d --build robot-simulator   # start (from the repository root)

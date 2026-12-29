@@ -186,3 +186,114 @@ def test_stops_to_charge_when_the_battery_is_low_and_then_goes_on(robot: Robot) 
     assert not robot.charging
     robot.step(100)
     assert (robot.x, robot.y) == (26, 14)
+
+
+def cancel(robot: Robot, order_id: str = "mission-1", action_id: str = "cancel-1", action_type: str = "cancelOrder") -> str:
+    """Sends the instant action and returns its state."""
+    message = {
+        "headerId": 0,
+        "timestamp": "2026-12-30T00:00:00.000Z",
+        "version": "3.0.1",
+        "manufacturer": "hannaru",
+        "serialNumber": "HNR-001",
+        "actions": [
+            {
+                "actionType": action_type,
+                "actionId": action_id,
+                "blockingType": "NONE",
+                "actionParameters": [{"key": "orderId", "value": order_id}],
+            }
+        ],
+    }
+    validator("instantActions").validate(message)
+    robot.receive_instant_actions(message)
+    return cancel_status(robot, action_id)
+
+
+def cancel_status(robot: Robot, action_id: str = "cancel-1") -> str:
+    state = robot.state()
+    STATE.validate(state)
+    [status] = [a["actionStatus"] for a in state["instantActionStates"] if a["actionId"] == action_id]
+    return status
+
+
+def statuses(robot: Robot) -> list[str]:
+    return [action["actionStatus"] for action in robot.state()["actionStates"]]
+
+
+def test_cancels_on_the_way_and_stops_at_the_next_node(robot: Robot) -> None:
+    robot.receive_order(make_order())
+    robot.step(5)  # 10 m before A1
+    assert cancel(robot) == "RUNNING"
+    assert statuses(robot) == ["FAILED", "FAILED"]
+    state = robot.state()
+    assert [node["nodeId"] for node in state["nodeStates"]] == ["A1"]
+    assert ([edge["edgeId"] for edge in state["edgeStates"]], state["driving"]) == (["edge-0"], True)
+
+    assert cancel(robot) == "RUNNING"  # the same message twice
+    robot.receive_order(make_order("mission-2"))
+    assert error_of(robot) == "OTHER_ORDER_ACTIVE"  # not free before it stands
+
+    robot.step(100)
+    assert cancel_status(robot) == "FINISHED"
+    state = robot.state()
+    assert (robot.x, robot.y, state["loads"], state["driving"]) == (26, 4, [], False)
+    assert (state["orderId"], state["nodeStates"], state["edgeStates"]) == ("mission-1", [], [])
+
+    order = make_order("mission-2")
+    order["nodes"], order["edges"] = order["nodes"][1:], order["edges"][1:]
+    for i, part in enumerate([order["nodes"][0], order["edges"][0], order["nodes"][1]]):
+        part["sequenceId"] = i
+    robot.receive_order(order)
+    assert error_of(robot) is None
+    robot.step(100)
+    assert (robot.x, robot.y, statuses(robot)) == (26, 14, ["FINISHED", "FINISHED"])
+
+
+def test_cancels_at_once_when_it_stands_at_a_node(robot: Robot) -> None:
+    robot.receive_order(make_order())
+    robot.step(13)  # the pick has just ended
+    assert (robot.x, robot.y) == (26, 4)
+    assert cancel(robot) == "FINISHED"
+    assert statuses(robot) == ["FINISHED", "FAILED"]
+    robot.step(100)
+    assert (robot.x, robot.y) == (26, 4)
+
+
+def test_finishes_a_pick_or_drop_that_has_begun(robot: Robot) -> None:
+    robot.receive_order(make_order())
+    robot.step(11)  # 1 s into the pick
+    assert cancel(robot) == "RUNNING"
+    assert statuses(robot) == ["RUNNING", "FAILED"]
+    robot.step(2)
+    assert (cancel_status(robot), statuses(robot)) == ("FINISHED", ["FINISHED", "FAILED"])
+    assert robot.state()["loads"]
+
+
+def test_charging_does_not_delay_the_end_of_a_cancellation(robot: Robot) -> None:
+    robot.receive_order(make_order())
+    robot.battery = 20.48
+    robot.step(9)  # 2 m before A1; the battery gets low at A1
+    assert cancel(robot) == "RUNNING"
+    robot.step(1)
+    assert robot.charging
+    assert cancel_status(robot) == "FINISHED"
+
+
+def test_refuses_to_cancel_what_it_does_not_do(robot: Robot) -> None:
+    assert cancel(robot) == "FAILED"
+    assert error_of(robot) == "NO_ORDER_TO_CANCEL"
+    assert robot.state()["errors"][0]["errorReferences"] == [{"referenceKey": "actionId", "referenceValue": "cancel-1"}]
+
+    robot.receive_order(make_order())
+    assert error_of(robot) is None
+    assert cancel(robot, "mission-9", "cancel-2") == "FAILED"
+    assert cancel(robot, "mission-1", "jump-1", "jump") == "FAILED"
+    assert error_of(robot) == "INVALID_INSTANT_ACTION"
+    for broken in ([], {}, {"actions": [{}]}, {"actions": [{"actionId": "x", "actionType": "y", "actionParameters": 1}]}):
+        robot.receive_instant_actions(broken)
+        assert error_of(robot) == "VALIDATION_FAILURE"
+
+    robot.step(100)
+    assert statuses(robot) == ["FINISHED", "FINISHED"]  # none of this touched the order
+    assert cancel(robot, action_id="cancel-3") == "FAILED"  # too late
