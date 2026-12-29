@@ -73,3 +73,13 @@ Newest last. Do not reopen one without a new fact.
 - **Consequence:** page scripts cannot steal the token, and changed rights apply to the next request. The price is one
   small query per request. The web app and the API must run on the same site (for example `app.` and `api.` of one
   domain).
+
+## 10. The database decides who gets a mission (2026-12-30)
+
+- **Context:** two operators can press "assign" at the same moment, for the same mission or for the same robot.
+- **Options:** read first and then write; lock rows with `SELECT ... FOR UPDATE`; a lock in Redis; conditions inside one
+  `UPDATE` with a unique index.
+- **Decision:** one `UPDATE` that changes the mission only while it is `PENDING` and the robot is online at that site.
+  A partial unique index allows each robot one `ASSIGNED` mission. The loser gets a clear refusal code.
+- **Consequence:** the rule holds with several API servers too, and needs no extra service. New busy statuses must be added
+  to the index, or the rule would silently stop covering them.

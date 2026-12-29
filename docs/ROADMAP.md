@@ -21,7 +21,7 @@ Optional: a C# / ASP.NET Core WMS adapter.
 |---|---|---|
 | 1 | ~~First slice: one robot live on the map~~ | Done 2026-12-30 |
 | 2 | ~~Login, roles, site membership~~ | Done 2026-12-30: an operator cannot see another site, over GraphQL or Socket.IO |
-| 3 | Missions and dispatch | Two simultaneous requests never give one mission to two robots, or one robot two missions |
+| 3 | ~~Missions and dispatch~~ | Done 2026-12-30: two simultaneous requests never give one mission to two robots, or one robot two missions |
 | 4 | Orders over VDA 5050, robot side in the simulator | A mission counts as accepted only when the robot's `state` reports the order |
 | 5 | Timeout and alarms | No acceptance in time: the mission is failed and an alarm is raised |
 | 6 | Audit log | Every command has issuer, time and result |
