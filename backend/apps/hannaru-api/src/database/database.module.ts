@@ -2,11 +2,13 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MemberEntity } from '../schemas/Member.entity.js';
+import { MissionEntity } from '../schemas/Mission.entity.js';
 import { RobotEntity } from '../schemas/Robot.entity.js';
 import { SiteEntity } from '../schemas/Site.entity.js';
 import { SiteMemberEntity } from '../schemas/SiteMember.entity.js';
 import { CreateSitesAndRobots1798560000000 } from './migrations/1798560000000-CreateSitesAndRobots.js';
 import { CreateMembers1798563600000 } from './migrations/1798563600000-CreateMembers.js';
+import { CreateMissions1798567200000 } from './migrations/1798567200000-CreateMissions.js';
 
 @Module({
 	imports: [
@@ -19,10 +21,10 @@ import { CreateMembers1798563600000 } from './migrations/1798563600000-CreateMem
 				username: config.getOrThrow<string>('POSTGRES_USER'),
 				password: config.getOrThrow<string>('POSTGRES_PASSWORD'),
 				database: config.getOrThrow<string>('POSTGRES_DB'),
-				entities: [SiteEntity, RobotEntity, MemberEntity, SiteMemberEntity],
+				entities: [SiteEntity, RobotEntity, MemberEntity, SiteMemberEntity, MissionEntity],
 				// The schema changes only through migrations, which run when the API starts.
 				synchronize: false,
-				migrations: [CreateSitesAndRobots1798560000000, CreateMembers1798563600000],
+				migrations: [CreateSitesAndRobots1798560000000, CreateMembers1798563600000, CreateMissions1798567200000],
 				migrationsRun: true,
 			}),
 		}),
