@@ -1,0 +1,27 @@
+{
+	"title": "Hannaru Fleet Control",
+	"tagline": "Port and logistics robot control",
+	"simulation": "Simulation",
+	"simulationNote": "All robots and the yard are simulated.",
+	"language": "한국어",
+	"status": { "connecting": "Connecting", "live": "Live", "lost": "Connection lost · retrying" },
+	"map": { "label": "Map of {{site}}", "water": "Quayside water", "scale": "One stripe is {{metres}} m" },
+	"robots": "Robots",
+	"online": "{{online}} of {{total}} online",
+	"connection": {
+		"ONLINE": "Online",
+		"OFFLINE": "Offline",
+		"HIBERNATING": "Hibernating",
+		"CONNECTION_BROKEN": "Connection lost"
+	},
+	"activity": { "driving": "Driving", "charging": "Charging", "idle": "Idle" },
+	"field": { "battery": "Battery", "position": "Position", "heading": "Heading", "updated": "Last report" },
+	"none": "None",
+	"empty": {
+		"site": "No site yet. Run npm run seed in the backend folder.",
+		"robots": "No robots are registered at this site.",
+		"error": "The server cannot be reached. Check that the API is running.",
+		"retry": "Try again"
+	},
+	"lastKnown": "These are the last reported values. The robot may be somewhere else now."
+}
