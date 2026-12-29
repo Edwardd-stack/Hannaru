@@ -30,7 +30,7 @@ Notion holds the same plan as 70 numbered tasks.
 | 7 | ~~Audit log~~ | Done 2026-12-30: every command of a member has issuer, time and result, also when it was refused |
 | 8 | ~~Mission history~~ | Done 2026-12-30: ended missions are found by result, robot and period, each with all its changes |
 | 9 | ~~Ten robots~~ | Done 2026-12-30: ten simulated robots live on the map; load measured, see [LOAD.md](LOAD.md) |
-| 10 | Browser test and CI | The main flow runs in Playwright on every push, and the built API starts. Written 2026-12-30, waits for its first run on GitHub |
+| 10 | ~~Browser test and CI~~ | Done 2026-12-30: the main flow runs in Playwright on every push, and the built API starts |
 | 11 | New look | Several designs to compare, the owner chooses one; no logic changes |
 | 12 | Demo video and README | Login to completed mission in under two minutes |
 
