@@ -1,0 +1,62 @@
+"""Connects one simulated robot to the MQTT broker and lets it drive."""
+
+import json
+import logging
+import os
+import signal
+import threading
+
+import paho.mqtt.client as mqtt
+
+from .robot import Robot
+
+PERIOD = 0.5  # seconds between two state messages
+
+log = logging.getLogger("simulator")
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    robot = Robot(
+        manufacturer=os.environ.get("MANUFACTURER", "hannaru"),
+        serial_number=os.environ.get("SERIAL_NUMBER", "HNR-001"),
+        map_id=os.environ.get("MAP_ID", "SIM-A"),
+    )
+    connection_topic = robot.topic("connection")
+    stop = threading.Event()
+    for name in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(name, lambda *_: stop.set())
+
+    client = mqtt.Client(
+        mqtt.CallbackAPIVersion.VERSION2,
+        client_id=f"{robot.manufacturer}-{robot.serial_number}",
+    )
+    # If the robot disappears without a word, the broker publishes this message for it.
+    client.will_set(connection_topic, json.dumps(robot.connection("CONNECTION_BROKEN")), qos=1, retain=True)
+
+    def on_connect(_client, _userdata, _flags, reason_code, _properties) -> None:
+        if reason_code.is_failure:
+            log.error("broker refused the connection: %s", reason_code)
+            return
+        log.info("%s is online", robot.serial_number)
+        client.publish(connection_topic, json.dumps(robot.connection("ONLINE")), qos=1, retain=True)
+
+    client.on_connect = on_connect
+    client.on_disconnect = lambda *args: log.warning("disconnected: %s", args[3])
+    client.connect_async(os.environ.get("MQTT_HOST", "localhost"), int(os.environ.get("MQTT_PORT", "1883")), keepalive=10)
+    client.loop_start()
+
+    while not stop.wait(PERIOD):
+        robot.step(PERIOD)
+        # Without a connection the message is dropped: an old position is worth nothing later.
+        if client.is_connected():
+            client.publish(robot.topic("state"), json.dumps(robot.state()), qos=0)
+
+    if client.is_connected():
+        client.publish(connection_topic, json.dumps(robot.connection("OFFLINE")), qos=1, retain=True).wait_for_publish(3)
+    client.disconnect()
+    client.loop_stop()
+
+
+if __name__ == "__main__":
+    main()
