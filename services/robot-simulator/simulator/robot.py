@@ -271,3 +271,14 @@ class Robot:
             "manufacturer": self.manufacturer,
             "serialNumber": self.serial_number,
         }
+
+
+def fleet(manufacturer: str, first_serial: str, map_id: str, starts: str, speed: float) -> list[Robot]:
+    """One robot for every start "x,y x,y ...". The serial numbers count up from the first: HNR-001, HNR-002, ..."""
+    places = [tuple(float(value) for value in place.split(",")) for place in starts.split()]
+    name = first_serial.rstrip("0123456789")
+    digits = first_serial[len(name) :]
+    if not places or any(len(place) != 2 for place in places) or (len(places) > 1 and not digits):
+        raise ValueError("STARTS needs places like 6,4 and SERIAL_NUMBER must end with a number")
+    serials = [f"{name}{int(digits) + i:0{len(digits)}}" for i in range(len(places))] if digits else [first_serial]
+    return [Robot(manufacturer, serial, map_id, start, speed) for serial, start in zip(serials, places)]

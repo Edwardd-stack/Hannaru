@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from simulator.robot import Robot
+from simulator.robot import Robot, fleet
 
 SCHEMAS = Path(os.environ.get("CONTRACTS_DIR", "/contracts")) / "schemas"
 
@@ -297,3 +297,12 @@ def test_refuses_to_cancel_what_it_does_not_do(robot: Robot) -> None:
     robot.step(100)
     assert statuses(robot) == ["FINISHED", "FINISHED"]  # none of this touched the order
     assert cancel(robot, action_id="cancel-3") == "FAILED"  # too late
+
+
+def test_a_fleet_gets_one_robot_for_every_start_with_counted_serial_numbers() -> None:
+    robots = fleet("hannaru", "HNR-009", "SIM-A", "6,4 42.5,23.5", 2)
+    assert [(robot.serial_number, robot.x, robot.y) for robot in robots] == [("HNR-009", 6, 4), ("HNR-010", 42.5, 23.5)]
+    assert [robot.serial_number for robot in fleet("hannaru", "solo", "SIM-A", "6,4", 2)] == ["solo"]
+    for serial, starts in (("solo", "6,4 7,4"), ("HNR-001", ""), ("HNR-001", "6 4")):
+        with pytest.raises(ValueError):
+            fleet("hannaru", serial, "SIM-A", starts, 2)

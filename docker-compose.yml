@@ -29,7 +29,7 @@ services:
       timeout: 3s
       retries: 10
 
-  # One simulated robot. Not started by default: docker compose --profile sim up -d
+  # Ten simulated robots, one for every start. Not started by default: docker compose --profile sim up -d
   robot-simulator:
     profiles: [sim]
     build: ./services/robot-simulator
@@ -38,6 +38,8 @@ services:
       MANUFACTURER: ${SIM_MANUFACTURER:-hannaru}
       SERIAL_NUMBER: ${SIM_SERIAL_NUMBER:-HNR-001}
       MAP_ID: ${SIM_MAP_ID:-SIM-A}
+      # Crossings of the roads in seed.sql.
+      STARTS: ${SIM_STARTS:-6,4 42.5,4 77.5,4 114,4 6,23.5 42.5,23.5 77.5,23.5 114,23.5 6,44 42.5,44}
     depends_on:
       mosquitto:
         condition: service_healthy

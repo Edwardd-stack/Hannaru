@@ -1,4 +1,4 @@
-"""Connects one simulated robot to the MQTT broker and lets it carry out orders."""
+"""Connects simulated robots to the MQTT broker and lets them carry out orders."""
 
 import json
 import logging
@@ -9,21 +9,15 @@ import threading
 
 import paho.mqtt.client as mqtt
 
-from .robot import Robot
+from .robot import Robot, fleet
 
 PERIOD = 0.5  # seconds between two state messages
 
 log = logging.getLogger("simulator")
 
 
-def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    robot = Robot(
-        manufacturer=os.environ.get("MANUFACTURER", "hannaru"),
-        serial_number=os.environ.get("SERIAL_NUMBER", "HNR-001"),
-        map_id=os.environ.get("MAP_ID", "SIM-A"),
-        speed=float(os.environ.get("SPEED", "2")),
-    )
+def run(robot: Robot, stop: threading.Event) -> None:
+    """One robot with a connection of its own, so that the broker notices when it alone is lost."""
     # The network thread only puts messages here. The loop below is the only one that changes the robot. One queue
     # for both topics, so that a cancellation never overtakes its order.
     commands: queue.SimpleQueue[tuple[str, bytes]] = queue.SimpleQueue()
@@ -32,9 +26,6 @@ def main() -> None:
         robot.topic("instantActions"): robot.receive_instant_actions,
     }
     connection_topic = robot.topic("connection")
-    stop = threading.Event()
-    for name in (signal.SIGTERM, signal.SIGINT):
-        signal.signal(name, lambda *_: stop.set())
 
     client = mqtt.Client(
         mqtt.CallbackAPIVersion.VERSION2,
@@ -73,6 +64,28 @@ def main() -> None:
         client.publish(connection_topic, json.dumps(robot.connection("OFFLINE")), qos=1, retain=True).wait_for_publish(3)
     client.disconnect()
     client.loop_stop()
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    robots = fleet(
+        manufacturer=os.environ.get("MANUFACTURER", "hannaru"),
+        first_serial=os.environ.get("SERIAL_NUMBER", "HNR-001"),
+        map_id=os.environ.get("MAP_ID", "SIM-A"),
+        starts=os.environ.get("STARTS", "6,4"),
+        speed=float(os.environ.get("SPEED", "2")),
+    )
+    # An error in one robot ends them all, like a crash. Otherwise it would stay online without a word.
+    threading.excepthook = lambda args: (log.critical("crashed", exc_info=args.exc_value), os._exit(1))
+    stop = threading.Event()
+    for name in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(name, lambda *_: stop.set())
+    threads = [threading.Thread(target=run, args=(robot, stop)) for robot in robots]
+    for thread in threads:
+        thread.start()
+        stop.wait(PERIOD / len(robots))  # real robots do not all report at the same moment
+    for thread in threads:
+        thread.join()
 
 
 if __name__ == "__main__":
