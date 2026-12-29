@@ -17,12 +17,12 @@ import { SiteEntity } from './Site.entity.js';
 export const ROBOT_BUSY_INDEX = 'missions_busy_robot_key';
 
 @Entity('missions')
+@Index('missions_siteId_createdAt_id_idx', ['siteId', 'createdAt', 'id'])
 @Check('missions_assigned_robot_check', `"missionStatus" IN ('PENDING', 'CANCELLED') OR "robotId" IS NOT NULL`)
 export class MissionEntity {
 	@PrimaryGeneratedColumn('uuid')
 	id: string;
 
-	@Index('missions_siteId_idx')
 	@Column({ type: 'uuid' })
 	siteId: string;
 

@@ -5,6 +5,7 @@ import { AlarmEntity } from '../schemas/Alarm.entity.js';
 import { AuditLogEntity } from '../schemas/AuditLog.entity.js';
 import { MemberEntity } from '../schemas/Member.entity.js';
 import { MissionEntity } from '../schemas/Mission.entity.js';
+import { MissionEventEntity } from '../schemas/MissionEvent.entity.js';
 import { RobotEntity } from '../schemas/Robot.entity.js';
 import { SiteEntity } from '../schemas/Site.entity.js';
 import { SiteMemberEntity } from '../schemas/SiteMember.entity.js';
@@ -15,6 +16,7 @@ import { SendOrders1798570800000 } from './migrations/1798570800000-SendOrders.j
 import { CancelOrders1798574400000 } from './migrations/1798574400000-CancelOrders.js';
 import { CreateAlarms1798578000000 } from './migrations/1798578000000-CreateAlarms.js';
 import { CreateAuditLogs1798581600000 } from './migrations/1798581600000-CreateAuditLogs.js';
+import { CreateMissionEvents1798585200000 } from './migrations/1798585200000-CreateMissionEvents.js';
 
 @Module({
 	imports: [
@@ -27,7 +29,16 @@ import { CreateAuditLogs1798581600000 } from './migrations/1798581600000-CreateA
 				username: config.getOrThrow<string>('POSTGRES_USER'),
 				password: config.getOrThrow<string>('POSTGRES_PASSWORD'),
 				database: config.getOrThrow<string>('POSTGRES_DB'),
-				entities: [SiteEntity, RobotEntity, MemberEntity, SiteMemberEntity, MissionEntity, AlarmEntity, AuditLogEntity],
+				entities: [
+					SiteEntity,
+					RobotEntity,
+					MemberEntity,
+					SiteMemberEntity,
+					MissionEntity,
+					AlarmEntity,
+					AuditLogEntity,
+					MissionEventEntity,
+				],
 				// The schema changes only through migrations, which run when the API starts.
 				synchronize: false,
 				migrations: [
@@ -38,6 +49,7 @@ import { CreateAuditLogs1798581600000 } from './migrations/1798581600000-CreateA
 					CancelOrders1798574400000,
 					CreateAlarms1798578000000,
 					CreateAuditLogs1798581600000,
+					CreateMissionEvents1798585200000,
 				],
 				migrationsRun: true,
 			}),
