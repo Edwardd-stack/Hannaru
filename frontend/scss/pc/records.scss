@@ -1,0 +1,63 @@
+@use '../variables' as *;
+
+.records-page {
+	padding: 24px;
+
+	h2 {
+		font-size: 18px;
+	}
+
+	> p {
+		margin-bottom: 16px;
+		color: $ink-soft;
+	}
+}
+
+.filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	margin-bottom: 16px;
+
+	select,
+	input {
+		padding: 4px 8px;
+		border: 1px solid $rule;
+		background: $paper;
+		color: inherit;
+		font: inherit;
+	}
+}
+
+.records-table {
+	overflow-x: auto;
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+	}
+
+	th,
+	td {
+		padding: 8px 16px 8px 0;
+		border-bottom: 1px solid $rule;
+		text-align: left;
+		vertical-align: top;
+		white-space: nowrap;
+	}
+
+	th,
+	td span {
+		color: $ink-soft;
+		font-weight: 400;
+	}
+
+	.result {
+		min-width: 220px;
+		white-space: normal;
+	}
+
+	.refused .result {
+		color: $live;
+	}
+}

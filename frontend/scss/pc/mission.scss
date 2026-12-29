@@ -1,0 +1,49 @@
+@use '../variables' as *;
+
+.mission-panel {
+	padding: 0 24px 24px;
+
+	h2 {
+		margin-bottom: 8px;
+		font-size: 18px;
+	}
+
+	form {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
+	}
+
+	select {
+		padding: 4px 8px;
+		border: 1px solid $rule;
+		background: $paper;
+		color: inherit;
+		font: inherit;
+	}
+
+	.count {
+		margin-top: 12px;
+		color: $ink-soft;
+	}
+
+	li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
+		padding: 8px 0;
+		border-bottom: 1px solid $rule;
+	}
+
+	.state {
+		color: $ink-soft;
+	}
+}
+
+@media (max-width: $mobile) {
+	.mission-panel {
+		padding: 16px 16px 24px;
+	}
+}

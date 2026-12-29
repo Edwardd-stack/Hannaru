@@ -1,0 +1,46 @@
+@use './variables' as *;
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd {
+	margin: 0;
+	padding: 0;
+}
+
+ul,
+ol {
+	list-style: none;
+}
+
+body {
+	background: $paper;
+	color: $ink;
+	font:
+		400 15px/1.5 'Pretendard Variable',
+		Pretendard,
+		system-ui,
+		sans-serif;
+	font-variant-numeric: tabular-nums;
+}
+
+a {
+	color: inherit;
+	text-underline-offset: 3px;
+}
+
+:focus-visible {
+	outline: 2px solid $live;
+	outline-offset: 3px;
+}

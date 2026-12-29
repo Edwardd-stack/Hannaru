@@ -1,0 +1,139 @@
+{
+	"title": "Hannaru Fleet Control",
+	"tagline": "Port and logistics robot control",
+	"simulation": "Simulation",
+	"simulationNote": "All robots and the yard are simulated.",
+	"language": "한국어",
+	"status": {
+		"connecting": "Connecting",
+		"live": "Live",
+		"lost": "Connection lost · retrying"
+	},
+	"map": {
+		"label": "Map of {{site}}",
+		"water": "Quayside water",
+		"scale": "One stripe is {{metres}} m"
+	},
+	"site": "Site",
+	"login": {
+		"title": "Log in",
+		"id": "ID",
+		"password": "Password",
+		"submit": "Log in",
+		"logout": "Log out",
+		"wrong": "The ID or password is wrong."
+	},
+	"role": {
+		"OPERATOR": "Operator",
+		"SITE_MANAGER": "Site manager",
+		"ADMIN": "Administrator"
+	},
+	"robots": "Robots",
+	"online": "{{online}} of {{total}} online",
+	"connection": {
+		"ONLINE": "Online",
+		"OFFLINE": "Offline",
+		"HIBERNATING": "Hibernating",
+		"CONNECTION_BROKEN": "Connection lost"
+	},
+	"activity": {
+		"driving": "Driving",
+		"charging": "Charging",
+		"idle": "Idle"
+	},
+	"field": {
+		"battery": "Battery",
+		"position": "Position",
+		"heading": "Heading",
+		"updated": "Last report"
+	},
+	"alarm": {
+		"title": "Alarms ({{count}})",
+		"acknowledge": "Acknowledge"
+	},
+	"mission": {
+		"title": "Missions",
+		"pickup": "From",
+		"dropoff": "To",
+		"create": "Create mission",
+		"empty": "No open missions.",
+		"robot": "Robot",
+		"noRobot": "No free robot",
+		"assign": "Assign",
+		"cancel": "Cancel",
+		"status": {
+			"PENDING": "Waiting",
+			"ASSIGNED": "Waiting for the robot",
+			"ACCEPTED": "In progress",
+			"CANCELLING": "Cancelling (robot has not stopped yet)",
+			"COMPLETED": "Completed",
+			"FAILED": "Failed",
+			"CANCELLED": "Cancelled"
+		},
+		"failure": {
+			"NOT_ACCEPTED": "The robot did not accept the order in time.",
+			"ROBOT_LOST": "The robot has not reported for a minute. It may still be moving, so check on site.",
+			"ORDER_LOST": "The robot restarted and lost the order.",
+			"ACTION_FAILED": "The robot could not pick up or drop the load.",
+			"START_NODE_OUT_OF_RANGE": "The robot refused: it is not at the start of the route.",
+			"OTHER_ORDER_ACTIVE": "The robot refused: it works on another order.",
+			"other": "The robot refused the order. ({{code}})"
+		}
+	},
+	"liveMap": "Live map",
+	"older": "Show older",
+	"history": {
+		"title": "Mission history",
+		"note": "Missions that have ended, with every change. The newest mission comes first.",
+		"all": "All",
+		"firstDay": "Created from",
+		"lastDay": "to",
+		"result": "Result",
+		"created": "Created",
+		"mission": "Mission",
+		"changes": "Changes",
+		"incomplete": "Later changes happened before the history was kept.",
+		"empty": "No missions found."
+	},
+	"audit": {
+		"title": "Command log",
+		"note": "Who gave which command, when, and what came of it. Refused commands are listed too.",
+		"time": "Time",
+		"member": "Member",
+		"command": "Command",
+		"target": "Mission",
+		"result": "Result",
+		"missionNow": "Mission now",
+		"ok": "Accepted",
+		"refused": "Refused ({{code}})",
+		"unknown": "The end was not recorded. Check the mission.",
+		"empty": "No commands yet.",
+		"commands": {
+			"createMission": "Create mission",
+			"assignMission": "Assign robot",
+			"cancelMission": "Cancel mission",
+			"acknowledgeAlarm": "Acknowledge alarm"
+		}
+	},
+	"refusal": {
+		"UNKNOWN_STATION": "Choose two different stations.",
+		"MISSION_NOT_PENDING": "This mission is already assigned or cancelled.",
+		"MISSION_CLOSED": "This mission is already closed.",
+		"ALARM_ACKNOWLEDGED": "Somebody has already acknowledged this alarm.",
+		"ROBOT_OFF_ROAD": "The robot does not stand at a stop of the map, so no order can be sent.",
+		"NO_ROUTE": "No road leads there.",
+		"ORDER_NOT_SENT": "The connection to the robots is down, so the order was not sent. The mission is still waiting.",
+		"ROBOT_UNAVAILABLE": "This robot is not online at this site.",
+		"ROBOT_BUSY": "This robot already has a mission.",
+		"FORBIDDEN": "You are not allowed to do this.",
+		"other": "It is unclear whether the request went through. Check the list and try again."
+	},
+	"none": "None",
+	"empty": {
+		"site": "You have no site yet. Ask an administrator to add you to one.",
+		"robots": "No robots are registered at this site.",
+		"error": "The server cannot be reached. Check that the API is running.",
+		"retry": "Try again"
+	},
+	"lastKnown": "These are the last reported values. The robot may be somewhere else now."
+}

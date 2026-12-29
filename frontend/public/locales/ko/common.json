@@ -1,0 +1,139 @@
+{
+	"title": "한나루 통합관제",
+	"tagline": "항만·물류 로봇 통합관제",
+	"simulation": "시뮬레이션",
+	"simulationNote": "모든 로봇과 야드는 시뮬레이션입니다.",
+	"language": "English",
+	"status": {
+		"connecting": "서버 연결 중",
+		"live": "실시간",
+		"lost": "서버 연결 끊김 · 재연결 중"
+	},
+	"map": {
+		"label": "{{site}} 지도",
+		"water": "안벽 앞 수역",
+		"scale": "눈금 한 칸 {{metres}} m"
+	},
+	"site": "현장",
+	"login": {
+		"title": "로그인",
+		"id": "아이디",
+		"password": "비밀번호",
+		"submit": "로그인",
+		"logout": "로그아웃",
+		"wrong": "아이디 또는 비밀번호가 올바르지 않습니다."
+	},
+	"role": {
+		"OPERATOR": "운영자",
+		"SITE_MANAGER": "현장 관리자",
+		"ADMIN": "시스템 관리자"
+	},
+	"robots": "로봇",
+	"online": "{{total}}대 중 {{online}}대 온라인",
+	"connection": {
+		"ONLINE": "온라인",
+		"OFFLINE": "오프라인",
+		"HIBERNATING": "절전",
+		"CONNECTION_BROKEN": "연결 끊김"
+	},
+	"activity": {
+		"driving": "주행 중",
+		"charging": "충전 중",
+		"idle": "대기"
+	},
+	"field": {
+		"battery": "배터리",
+		"position": "위치",
+		"heading": "방향",
+		"updated": "마지막 보고"
+	},
+	"alarm": {
+		"title": "알람 ({{count}})",
+		"acknowledge": "확인"
+	},
+	"mission": {
+		"title": "임무",
+		"pickup": "출발",
+		"dropoff": "도착",
+		"create": "임무 만들기",
+		"empty": "진행 중인 임무가 없습니다.",
+		"robot": "로봇",
+		"noRobot": "배정 가능한 로봇 없음",
+		"assign": "배정",
+		"cancel": "취소",
+		"status": {
+			"PENDING": "대기",
+			"ASSIGNED": "로봇 응답 대기",
+			"ACCEPTED": "수행 중",
+			"CANCELLING": "취소 중 (로봇 정지 확인 대기)",
+			"COMPLETED": "완료",
+			"FAILED": "실패",
+			"CANCELLED": "취소됨"
+		},
+		"failure": {
+			"NOT_ACCEPTED": "로봇이 제한 시간 안에 주문을 수락하지 않았습니다.",
+			"ROBOT_LOST": "로봇이 1분 동안 보고하지 않았습니다. 아직 움직이고 있을 수 있으니 현장을 확인하세요.",
+			"ORDER_LOST": "로봇이 재시작되어 주문을 잃었습니다.",
+			"ACTION_FAILED": "로봇이 화물을 싣거나 내리지 못했습니다.",
+			"START_NODE_OUT_OF_RANGE": "로봇이 출발 지점에서 벗어나 주문을 거절했습니다.",
+			"OTHER_ORDER_ACTIVE": "로봇이 다른 주문을 수행 중이라 거절했습니다.",
+			"other": "로봇이 주문을 거절했습니다. ({{code}})"
+		}
+	},
+	"liveMap": "실시간 지도",
+	"older": "이전 기록 보기",
+	"history": {
+		"title": "임무 이력",
+		"note": "끝난 임무와 모든 상태 변경을 보여 줍니다. 최근에 만든 임무가 먼저 나옵니다.",
+		"all": "전체",
+		"firstDay": "생성일 시작",
+		"lastDay": "끝",
+		"result": "결과",
+		"created": "생성 시간",
+		"mission": "임무",
+		"changes": "변경 이력",
+		"incomplete": "이후 변경은 기록 기능이 생기기 전이라 남아 있지 않습니다.",
+		"empty": "해당하는 임무가 없습니다."
+	},
+	"audit": {
+		"title": "명령 기록",
+		"note": "누가 언제 어떤 명령을 내렸고 결과가 어떠했는지 보여 줍니다. 거절된 명령도 포함합니다.",
+		"time": "시간",
+		"member": "사용자",
+		"command": "명령",
+		"target": "임무",
+		"result": "결과",
+		"missionNow": "현재 임무 상태",
+		"ok": "접수됨",
+		"refused": "거절됨 ({{code}})",
+		"unknown": "결과가 기록되지 않았습니다. 임무 상태를 확인하세요.",
+		"empty": "아직 명령이 없습니다.",
+		"commands": {
+			"createMission": "임무 만들기",
+			"assignMission": "로봇 배정",
+			"cancelMission": "임무 취소",
+			"acknowledgeAlarm": "알람 확인"
+		}
+	},
+	"refusal": {
+		"UNKNOWN_STATION": "출발지와 도착지를 서로 다르게 선택하세요.",
+		"MISSION_NOT_PENDING": "이미 배정되었거나 취소된 임무입니다.",
+		"MISSION_CLOSED": "이미 종료된 임무입니다.",
+		"ALARM_ACKNOWLEDGED": "이미 다른 사용자가 확인한 알람입니다.",
+		"ROBOT_OFF_ROAD": "로봇이 지도의 정차 지점에 있지 않아 주문을 보낼 수 없습니다.",
+		"NO_ROUTE": "로봇이 갈 수 있는 길이 없습니다.",
+		"ORDER_NOT_SENT": "로봇 통신이 끊겨 주문을 보내지 못했습니다. 임무는 대기 상태로 남아 있습니다.",
+		"ROBOT_UNAVAILABLE": "이 현장에서 온라인 상태인 로봇이 아닙니다.",
+		"ROBOT_BUSY": "이미 다른 임무가 있는 로봇입니다.",
+		"FORBIDDEN": "이 작업을 할 권한이 없습니다.",
+		"other": "요청이 처리되었는지 확인할 수 없습니다. 목록을 확인하고 다시 시도하세요."
+	},
+	"none": "없음",
+	"empty": {
+		"site": "볼 수 있는 현장이 없습니다. 관리자에게 현장 등록을 요청하세요.",
+		"robots": "이 현장에 등록된 로봇이 없습니다.",
+		"error": "서버에 연결할 수 없습니다. API가 실행 중인지 확인하세요.",
+		"retry": "다시 시도"
+	},
+	"lastKnown": "마지막으로 보고된 값입니다. 현재 위치와 다를 수 있습니다."
+}
