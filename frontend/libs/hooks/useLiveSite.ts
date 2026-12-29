@@ -103,14 +103,17 @@ export const useLiveSite = (siteId: string | undefined): LiveSite => {
 	}, [client, siteId]);
 
 	const missions = Object.values(state.missions).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-	const isEnded = ({ missionStatus }: Mission) =>
-		missionStatus === MissionStatus.COMPLETED || missionStatus === MissionStatus.FAILED;
+	/** A cancelled mission is worth showing only when a robot had to stop for it. */
+	const isShownAtEnd = ({ missionStatus, robotId }: Mission) =>
+		missionStatus === MissionStatus.COMPLETED ||
+		missionStatus === MissionStatus.FAILED ||
+		(missionStatus === MissionStatus.CANCELLED && robotId !== null);
 
 	return {
 		robots: Object.values(state.robots).sort((a, b) => a.serialNumber.localeCompare(b.serialNumber)),
 		missions: [
-			...missions.filter((mission) => !isEnded(mission) && mission.missionStatus !== MissionStatus.CANCELLED),
-			...missions.filter(isEnded).slice(-ENDED_SHOWN),
+			...missions.filter((mission) => !isShownAtEnd(mission) && mission.missionStatus !== MissionStatus.CANCELLED),
+			...missions.filter(isShownAtEnd).slice(-ENDED_SHOWN),
 		],
 		status,
 	};

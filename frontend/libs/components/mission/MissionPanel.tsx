@@ -34,7 +34,9 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 
 	const stations = site.mapAreas.flatMap(({ type, label }) => (type === MapAreaType.STACK && label ? [label] : []));
 	const isWithRobot = ({ missionStatus }: Mission) =>
-		missionStatus === MissionStatus.ASSIGNED || missionStatus === MissionStatus.ACCEPTED;
+		missionStatus === MissionStatus.ASSIGNED ||
+		missionStatus === MissionStatus.ACCEPTED ||
+		missionStatus === MissionStatus.CANCELLING;
 	const busy = new Set(missions.filter(isWithRobot).map(({ robotId }) => robotId));
 	const freeRobots = robots.filter(({ id, connection }) => connection === RobotConnection.ONLINE && !busy.has(id));
 
@@ -61,10 +63,10 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 		void run(() => assignMission({ variables: { input: { missionId, robotId } } }));
 	};
 
-	/** A mission that the robot has accepted can only be stopped by the robot, which it cannot do yet. */
-	const isCancellable = ({ missionStatus }: Mission) =>
+	/** Also while the robot is stopping: the request may have got lost, and asking again is harmless. */
+	const isCancellable = (mission: Mission) =>
 		member.memberRole !== MemberRole.OPERATOR &&
-		(missionStatus === MissionStatus.PENDING || missionStatus === MissionStatus.ASSIGNED);
+		(mission.missionStatus === MissionStatus.PENDING || isWithRobot(mission));
 
 	return (
 		<section className="mission-panel">
@@ -122,7 +124,7 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 								disabled={isLocked}
 								onClick={() => void run(() => cancelMission({ variables: { input: { missionId: mission.id } } }))}
 							>
-								{t('mission.cancel')}
+								{t(mission.missionStatus === MissionStatus.CANCELLING ? 'mission.cancelAgain' : 'mission.cancel')}
 							</Button>
 						)}
 					</li>

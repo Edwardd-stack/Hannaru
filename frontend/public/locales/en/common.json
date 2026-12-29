@@ -36,12 +36,15 @@
 		"noRobot": "No free robot",
 		"assign": "Assign",
 		"cancel": "Cancel",
+		"cancelAgain": "Ask again to cancel",
 		"status": {
 			"PENDING": "Waiting",
 			"ASSIGNED": "Waiting for the robot",
 			"ACCEPTED": "In progress",
+			"CANCELLING": "Cancelling (robot has not stopped yet)",
 			"COMPLETED": "Completed",
-			"FAILED": "Failed"
+			"FAILED": "Failed",
+			"CANCELLED": "Cancelled"
 		},
 		"failure": {
 			"ORDER_LOST": "The robot restarted and lost the order.",
@@ -55,7 +58,7 @@
 		"UNKNOWN_STATION": "Choose two different stations.",
 		"MISSION_NOT_PENDING": "This mission is already assigned or cancelled.",
 		"MISSION_CLOSED": "This mission is already closed.",
-		"MISSION_WITH_ROBOT": "The order is with the robot, so it cannot be cancelled now.",
+		"CANCEL_NOT_SENT": "The robot is not connected, so it was not asked to stop. It may still be working on the mission.",
 		"ROBOT_OFF_ROAD": "The robot does not stand at a stop of the map, so no order can be sent.",
 		"NO_ROUTE": "No road leads there.",
 		"ORDER_NOT_SENT": "The connection to the robots is down, so the order was not sent. The mission is still waiting.",
