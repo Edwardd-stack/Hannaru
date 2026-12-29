@@ -1,20 +1,26 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type { RobotsInquiry } from '../../libs/dto/robot/robot.input.js';
 import { RobotConnection } from '../../libs/enums/robot.enum.js';
 import type { VdaConnection, VdaState } from '../../libs/types/vda5050.js';
+import type { MemberEntity } from '../../schemas/Member.entity.js';
 import { RobotEntity } from '../../schemas/Robot.entity.js';
+import { SiteService } from '../site/site.service.js';
 
 /** A robot clock may run ahead a little. Further ahead, its messages would block all correct ones after it. */
 const MAX_CLOCK_AHEAD_MS = 60_000;
 
 @Injectable()
 export class RobotService {
-	constructor(@InjectRepository(RobotEntity) private readonly robotRepository: Repository<RobotEntity>) {}
+	constructor(
+		@InjectRepository(RobotEntity) private readonly robotRepository: Repository<RobotEntity>,
+		private readonly siteService: SiteService,
+	) {}
 
-	public getRobots(input: RobotsInquiry): Promise<RobotEntity[]> {
-		return this.robotRepository.find({ where: { siteId: input.siteId }, order: { serialNumber: 'ASC' } });
+	public async getRobots(member: MemberEntity, { siteId }: RobotsInquiry): Promise<RobotEntity[]> {
+		if (!(await this.siteService.canAccess(member, siteId))) throw new ForbiddenException('No access to this site');
+		return this.robotRepository.find({ where: { siteId }, order: { serialNumber: 'ASC' } });
 	}
 
 	/**
