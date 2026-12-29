@@ -1,5 +1,6 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import type { MapAreaType } from '../libs/enums/site.enum.js';
+import { SiteMemberEntity } from './SiteMember.entity.js';
 
 /** A rectangle on the site map, in metres from the bottom left corner. */
 export interface MapAreaShape {
@@ -34,4 +35,7 @@ export class SiteEntity {
 
 	@Column({ type: 'jsonb', default: [] })
 	mapAreas: MapAreaShape[];
+
+	@OneToMany(() => SiteMemberEntity, (siteMember) => siteMember.site)
+	siteMembers?: SiteMemberEntity[];
 }
