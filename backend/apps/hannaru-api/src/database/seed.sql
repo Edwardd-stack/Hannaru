@@ -80,7 +80,8 @@ VALUES (
 ON CONFLICT ("siteCode") DO UPDATE SET "mapAreas" = EXCLUDED."mapAreas", "roadMap" = EXCLUDED."roadMap";
 
 INSERT INTO "robots" ("siteId", "robotName", "manufacturer", "serialNumber", "version")
-SELECT "id", '한나루 1호', 'hannaru', 'HNR-001', 1 FROM "sites" WHERE "siteCode" = 'SIM-A'
+SELECT "id", '한나루 ' || n || '호', 'hannaru', 'HNR-' || lpad(n::text, 3, '0'), 1
+FROM "sites", generate_series(1, 10) AS n WHERE "siteCode" = 'SIM-A'
 ON CONFLICT ("manufacturer", "serialNumber") DO NOTHING;
 
 -- Not simulated yet, so it stays offline.
