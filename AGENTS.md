@@ -15,7 +15,7 @@ Port and logistics robot control platform. Everything is simulated. Read `docs/S
 | Where | Command |
 |---|---|
 | root | `docker compose up -d --wait`, `docker compose --profile sim up -d --build robot-simulator` |
-| `backend/` | `npm run start:dev`, `npm run seed`, `npm run test:e2e`, `npm run typecheck`, `npm run lint`, `npm run build` |
+| `backend/` | `npm run start:dev`, `npm run seed`, `npm run load -- [robots] [seconds]`, `npm run test:e2e`, `npm run typecheck`, `npm run lint`, `npm run build` |
 | `frontend/` | `npm run dev`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` |
 | `services/robot-simulator/` | `docker build --target test --build-context contracts=../../contracts/vda5050 .` |
 

@@ -4,7 +4,7 @@
 
 ![임무를 수행 중인 로봇이 보이는 시뮬레이션 야드의 실시간 지도](docs/images/live-map.jpg)
 
-현재 단계: **1a 관제 핵심 기능 개발 중.** 로그인한 운영자가 임무를 만들어 배정하면, 로봇이 VDA 5050 주문을 받아 화물을 옮기고 그 과정이 지도에 실시간으로 보입니다. 수행 중인 임무를 취소할 수 있고, 로봇이 응답하지 않으면 알람이 표시됩니다. 모든 명령은 실행자, 시간, 결과와 함께 기록되고, 끝난 임무는 모든 상태 변경과 함께 다시 찾아볼 수 있습니다. 지금은 로봇 1대로 동작하며, 다음 작업은 로봇 10대 동시 운영입니다.
+현재 단계: **1a 관제 핵심 기능 개발 중.** 로그인한 운영자가 임무를 만들어 배정하면, 로봇이 VDA 5050 주문을 받아 화물을 옮기고 그 과정이 지도에 실시간으로 보입니다. 수행 중인 임무를 취소할 수 있고, 로봇이 응답하지 않으면 알람이 표시됩니다. 모든 명령은 실행자, 시간, 결과와 함께 기록되고, 끝난 임무는 모든 상태 변경과 함께 다시 찾아볼 수 있습니다. 시뮬레이션 로봇 10대가 한 지도에서 동시에 임무를 수행하며, 다음 작업은 브라우저 테스트와 CI입니다.
 자세한 상태는 [docs/STATE.md](docs/STATE.md), 계획은 [docs/ROADMAP.md](docs/ROADMAP.md)에 있습니다.
 
 ## 구조
@@ -24,7 +24,7 @@ flowchart LR
 | `frontend/` | Next.js 16 (Pages Router), Apollo Client, MUI, SCSS, 한국어·영어 |
 | `services/robot-simulator/` | Python 로봇 시뮬레이터 |
 | `contracts/vda5050/` | VDA 5050 3.0.1 공식 JSON 스키마 |
-| `docs/` | 현재 상태, 기술적 의사결정, 로드맵 |
+| `docs/` | 현재 상태, 기술적 의사결정, 로드맵, 부하 측정 |
 
 ## 신경 쓴 부분
 
@@ -38,6 +38,7 @@ flowchart LR
 - 로봇이 10초 안에 주문을 수락하지 않거나 임무 중 60초 동안 보고가 없으면 임무를 실패로 처리하고 알람을 띄웁니다. 보고가 없다고 로봇이 멈춘 것은 아니므로, 돌아온 로봇이 종료된 임무를 계속 수행하고 있으면 자동으로 `cancelOrder`를 보냅니다.
 - 명령은 실행 전에 먼저 기록하고, 끝나면 결과를 채웁니다. 거절된 명령도 남으며, 기록할 수 없는 명령은 실행하지 않습니다. 끝난 기록은 DB 트리거가 수정과 삭제를 막습니다.
 - 임무의 상태 변경은 DB 트리거가 같은 트랜잭션에서 이력으로 남깁니다. 어떤 경로로 바뀌어도 빠지지 않고, 전송에 실패해 취소된 배정은 흔적을 남기지 않습니다.
+- 로봇 10대가 쉬지 않고 임무를 수행하는 동안 부하를 측정했습니다. 60초 동안 유실된 보고는 없었고, 95%가 브로커에서 클라이언트까지 7ms 안에 도착했습니다. 노트북 한 대에서 잰 값이며, 한계(125대까지 정상, 150대부터 지연)와 추정 원인은 [docs/LOAD.md](docs/LOAD.md)에 적었습니다.
 - 테스트는 실제 PostgreSQL, Mosquitto, 시뮬레이터 컨테이너로 전체 흐름을 확인합니다.
 
 이유와 다른 선택지는 [docs/DECISIONS.md](docs/DECISIONS.md)에 정리했습니다.
@@ -60,7 +61,7 @@ npm --prefix backend run start:dev
 npm --prefix frontend run dev
 ```
 
-API가 처음 시작되면 테이블이 만들어집니다. 그다음 데모 데이터를 넣고 로봇을 켭니다.
+API가 처음 시작되면 테이블이 만들어집니다. 그다음 데모 데이터를 넣고 로봇 10대를 켭니다.
 
 ```bash
 npm --prefix backend run seed
@@ -80,6 +81,7 @@ http://localhost:3000 에서 로그인하면 지도를 볼 수 있습니다. 비
 ```bash
 npm --prefix backend run test:e2e
 npm --prefix frontend test
+npm --prefix backend run load   # 부하 측정: 개발용 API와 시뮬레이터를 먼저 끕니다
 docker build --target test --build-context contracts=contracts/vda5050 services/robot-simulator
 ```
 

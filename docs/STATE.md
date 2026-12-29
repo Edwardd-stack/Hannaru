@@ -1,11 +1,11 @@
 # State
 
 Updated: 2026-12-30. Stage: **1a, control core** (live map, login, missions, orders, cancellation, alarms,
-audit log and mission history finished, exit criteria not met yet).
+audit log, mission history and ten robots finished, exit criteria not met yet).
 
 ## What works
 
-- One simulated robot (Python) -> MQTT (VDA 5050 3.0.1) -> NestJS -> PostgreSQL -> Socket.IO -> live map in the browser.
+- Ten simulated robots (Python) -> MQTT (VDA 5050 3.0.1) -> NestJS -> PostgreSQL -> Socket.IO -> live map in the browser.
 - Every message is checked against the official schema. Invalid, duplicate, late and foreign messages are ignored.
 - A crashed robot is shown as "connection lost" through its MQTT last will.
 - After a server restart the browser connects again by itself and loads the current state.
@@ -39,8 +39,8 @@ audit log and mission history finished, exit criteria not met yet).
 
 | Check | Result |
 |---|---|
-| Simulator, pytest | 14 passed |
-| Backend, end-to-end with real PostgreSQL, Mosquitto and simulator container | 50 passed |
+| Simulator, pytest | 15 passed |
+| Backend, end-to-end with real PostgreSQL, Mosquitto and simulator container | 51 passed |
 | Frontend, vitest | 4 passed |
 | Type check, lint, build of both apps | clean |
 | By hand in the browser | login, wrong password, logout, two sites, member blocked during an API restart, English |
@@ -50,6 +50,8 @@ audit log and mission history finished, exit criteria not met yet).
 | By hand, alarms | simulator frozen during a mission and before an order: both alarms, acknowledged; the robot stopped by itself after waking |
 | By hand, command log | accepted and refused commands, empty site, English, phone width; older records and a refused reader with a faked answer |
 | By hand, mission history | a mission cancelled on the way with its five changes, missions from before the history, filters, English, phone width; a second page with a faked answer |
+| By hand, ten robots | ten missions at the same time, all completed; all robots lost and back again; phone width |
+| Load, see [LOAD.md](LOAD.md) | 10 robots: no report lost, 95 % reach a client within 7 ms; 125 robots still work, 150 are too many |
 | Guards removed on purpose | the tests for simultaneous requests, silent robots, refused roles and pages of the history fail, as they should |
 | Built API (`node dist/...`) | starts |
 
@@ -82,8 +84,11 @@ audit log and mission history finished, exit criteria not met yet).
 - The audit log is never shortened, and it cannot be searched or exported yet.
 - The look of the UI is provisional. The owner will choose from several designs later.
 - No automated browser test and no CI yet.
-- Only one robot has been tried, not ten.
+- Robots drive through each other. Nothing reserves a road or avoids a collision, and the simulator does not notice one.
+- The API handles one robot message at a time, so on the developer's laptop it keeps up with 125 robots and falls behind with 150.
+- The ten simulated robots share a process, so a crash of the simulator takes all of them away at once.
 
 ## Next task
 
-Ten robots. Ten simulated robots must work live on the map at the same time, and the load must be measured.
+Browser test and CI. The main flow, from login to a completed mission, must run in Playwright on every push, and the built
+API must start there.

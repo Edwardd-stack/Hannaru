@@ -151,3 +151,15 @@ Newest last. Do not reopen one without a new fact.
 - **Consequence:** code that is written later cannot forget the history. A part of the behaviour is in a migration and
   not in the TypeScript code, so the entity names the trigger. The list is ordered by the creation of the mission,
   which never changes, and pages continue after the last mission shown, so new missions do not shift them.
+
+## 16. Ten robots in one process, and a load test with its own database (2026-12-30)
+
+- **Context:** ten robots must run on one laptop, and the load must be measured without filling the demo site with
+  missions. Records of the audit log cannot be deleted.
+- **Options:** ten containers; one container with one thread and one MQTT connection per robot. Measuring with a ready
+  tool such as k6; a script of our own.
+- **Decision:** one container. Every robot keeps its own connection, because the broker sends the last will per
+  connection. The script follows each report from the broker to the clients by the robot and the time in the report, which
+  a tool that only sends HTTP requests cannot do. It uses the built API, a database of its own and the real simulator.
+- **Consequence:** the measurement can be repeated with one command and shows lost reports, not only averages. All runs
+  on one computer, so the figures are good for comparing versions, not for promising a capacity.
