@@ -8,11 +8,11 @@ and a short video.
 | **1a** | Control core | See below |
 | 1b | Incident reports, comments, favourites, recently viewed, alarm subscription, daily KPI batch, screen to manage members | Tests for every rule |
 | 1c | Several robots: automatic dispatch, road reservation, deadlock handling, detours, automatic charging | Ten robots for one hour: never two on one road section, deadlocks solved without a person |
-| 2 | PLC simulator (Modbus TCP, OPC UA), mock WMS/MES over REST, a C# / ASP.NET Core adapter | No data lost after a 10-minute outage |
+| 2 | PLC simulator (Modbus TCP, OPC UA), mock WMS/MES over REST, a Java (Spring Boot) adapter | No data lost after a 10-minute outage |
 | 2b | Linux server with HTTPS, automatic deployment, monitoring, Kafka, Kubernetes | Public demo; load measured with 100 robots |
 | 3 | Damage detection with computer vision | Precision, recall and failure examples on a held-out set |
 | 4 | AI diagnostics with RAG and pgvector | 50-question set, every answer cites a source, a person approves commands |
-| 5 | ROS 2, Nav2, Gazebo, a bridge in C++ | A mission from the web UI is completed in Gazebo |
+| 5 | ROS 2, Nav2, Gazebo, a bridge in Python (rclpy) | A mission from the web UI is completed in Gazebo |
 | 6 | Physical AI: MuJoCo, LeRobot ACT | Success rate over 100 trials with failures analysed |
 
 Notion holds the same plan as 70 numbered tasks.
