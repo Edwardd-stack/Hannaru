@@ -1,9 +1,12 @@
 import { registerEnumType } from '@nestjs/graphql';
 
-/** ASSIGNED only means that a robot is chosen. Whether the robot accepts is for the robot to report. */
+/** ASSIGNED means that the order was sent. From there on only the robot's own reports change the status. */
 export enum MissionStatus {
 	PENDING = 'PENDING',
 	ASSIGNED = 'ASSIGNED',
+	ACCEPTED = 'ACCEPTED',
+	COMPLETED = 'COMPLETED',
+	FAILED = 'FAILED',
 	CANCELLED = 'CANCELLED',
 }
 registerEnumType(MissionStatus, { name: 'MissionStatus' });
@@ -13,6 +16,10 @@ export enum MissionRefusal {
 	UNKNOWN_STATION = 'UNKNOWN_STATION',
 	MISSION_NOT_PENDING = 'MISSION_NOT_PENDING',
 	MISSION_CLOSED = 'MISSION_CLOSED',
+	MISSION_WITH_ROBOT = 'MISSION_WITH_ROBOT',
 	ROBOT_UNAVAILABLE = 'ROBOT_UNAVAILABLE',
 	ROBOT_BUSY = 'ROBOT_BUSY',
+	ROBOT_OFF_ROAD = 'ROBOT_OFF_ROAD',
+	NO_ROUTE = 'NO_ROUTE',
+	ORDER_NOT_SENT = 'ORDER_NOT_SENT',
 }

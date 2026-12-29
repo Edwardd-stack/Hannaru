@@ -1,5 +1,6 @@
 import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import type { MapAreaType } from '../libs/enums/site.enum.js';
+import type { RoadMap } from '../libs/road-map.js';
 import { SiteMemberEntity } from './SiteMember.entity.js';
 
 /** A rectangle on the site map, in metres from the bottom left corner. */
@@ -35,6 +36,9 @@ export class SiteEntity {
 
 	@Column({ type: 'jsonb', default: [] })
 	mapAreas: MapAreaShape[];
+
+	@Column({ type: 'jsonb', default: { nodes: [], roads: [] } })
+	roadMap: RoadMap;
 
 	@OneToMany(() => SiteMemberEntity, (siteMember) => siteMember.site)
 	siteMembers?: SiteMemberEntity[];

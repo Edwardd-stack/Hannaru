@@ -17,7 +17,7 @@ import { SiteEntity } from './Site.entity.js';
 export const ROBOT_BUSY_INDEX = 'missions_busy_robot_key';
 
 @Entity('missions')
-@Check('missions_assigned_robot_check', `"missionStatus" <> 'ASSIGNED' OR "robotId" IS NOT NULL`)
+@Check('missions_assigned_robot_check', `"missionStatus" IN ('PENDING', 'CANCELLED') OR "robotId" IS NOT NULL`)
 export class MissionEntity {
 	@PrimaryGeneratedColumn('uuid')
 	id: string;
@@ -40,13 +40,21 @@ export class MissionEntity {
 	@Column({ type: 'enum', enum: MissionStatus, default: MissionStatus.PENDING })
 	missionStatus: MissionStatus;
 
-	@Index(ROBOT_BUSY_INDEX, { unique: true, where: `"missionStatus" = 'ASSIGNED'` })
+	@Index(ROBOT_BUSY_INDEX, { unique: true, where: `"missionStatus" IN ('ASSIGNED', 'ACCEPTED')` })
 	@Column({ type: 'uuid', nullable: true })
 	robotId: string | null;
 
 	@ManyToOne(() => RobotEntity, { onDelete: 'RESTRICT' })
 	@JoinColumn({ name: 'robotId', foreignKeyConstraintName: 'missions_robotId_fkey' })
 	robot?: RobotEntity;
+
+	/** When the order was sent to the robot. */
+	@Column({ type: 'timestamptz', precision: 3, nullable: true })
+	assignedAt: Date | null;
+
+	/** Why a mission FAILED: the `errorType` of the robot, or a code of Hannaru such as ORDER_LOST. */
+	@Column({ type: 'text', nullable: true })
+	failureCode: string | null;
 
 	@CreateDateColumn({ type: 'timestamptz', precision: 3 })
 	createdAt: Date;

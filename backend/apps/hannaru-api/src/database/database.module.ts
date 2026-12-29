@@ -9,6 +9,7 @@ import { SiteMemberEntity } from '../schemas/SiteMember.entity.js';
 import { CreateSitesAndRobots1798560000000 } from './migrations/1798560000000-CreateSitesAndRobots.js';
 import { CreateMembers1798563600000 } from './migrations/1798563600000-CreateMembers.js';
 import { CreateMissions1798567200000 } from './migrations/1798567200000-CreateMissions.js';
+import { SendOrders1798570800000 } from './migrations/1798570800000-SendOrders.js';
 
 @Module({
 	imports: [
@@ -24,7 +25,12 @@ import { CreateMissions1798567200000 } from './migrations/1798567200000-CreateMi
 				entities: [SiteEntity, RobotEntity, MemberEntity, SiteMemberEntity, MissionEntity],
 				// The schema changes only through migrations, which run when the API starts.
 				synchronize: false,
-				migrations: [CreateSitesAndRobots1798560000000, CreateMembers1798563600000, CreateMissions1798567200000],
+				migrations: [
+					CreateSitesAndRobots1798560000000,
+					CreateMembers1798563600000,
+					CreateMissions1798567200000,
+					SendOrders1798570800000,
+				],
 				migrationsRun: true,
 			}),
 		}),

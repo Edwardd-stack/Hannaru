@@ -21,6 +21,9 @@ export class Mission {
 	@Field(() => ID, { nullable: true })
 	robotId: string | null;
 
+	@Field(() => String, { nullable: true, description: 'Why the mission FAILED' })
+	failureCode: string | null;
+
 	@Field(() => GraphQLISODateTime)
 	createdAt: Date;
 
