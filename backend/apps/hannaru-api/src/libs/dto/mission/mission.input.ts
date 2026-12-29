@@ -1,11 +1,44 @@
-import { Field, ID, InputType } from '@nestjs/graphql';
-import { IsUUID, Length } from 'class-validator';
+import { Field, GraphQLISODateTime, ID, InputType } from '@nestjs/graphql';
+import { IsDate, IsIn, IsOptional, IsUUID, Length } from 'class-validator';
+import { CLOSED_STATUSES, MissionStatus } from '../../enums/mission.enum.js';
 
 @InputType()
 export class MissionsInquiry {
 	@IsUUID()
 	@Field(() => ID)
 	siteId: string;
+}
+
+@InputType()
+export class MissionHistoryInquiry {
+	@IsUUID()
+	@Field(() => ID)
+	siteId: string;
+
+	@IsOptional()
+	@IsIn(CLOSED_STATUSES)
+	@Field(() => MissionStatus, { nullable: true, description: 'COMPLETED, FAILED or CANCELLED' })
+	missionStatus?: MissionStatus;
+
+	@IsOptional()
+	@IsUUID()
+	@Field(() => ID, { nullable: true })
+	robotId?: string;
+
+	@IsOptional()
+	@IsDate()
+	@Field(() => GraphQLISODateTime, { nullable: true, description: 'Only missions created at this time or later' })
+	from?: Date;
+
+	@IsOptional()
+	@IsDate()
+	@Field(() => GraphQLISODateTime, { nullable: true, description: 'Only missions created before this time' })
+	to?: Date;
+
+	@IsOptional()
+	@IsUUID()
+	@Field(() => ID, { nullable: true, description: 'Only missions that come after this one in the list' })
+	before?: string;
 }
 
 @InputType()

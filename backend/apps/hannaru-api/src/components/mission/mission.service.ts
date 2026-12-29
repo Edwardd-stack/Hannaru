@@ -5,10 +5,12 @@ import { type EntityManager, type FindOptionsWhere, In, QueryFailedError, Reposi
 import type {
 	AssignMissionInput,
 	CancelMissionInput,
+	MissionHistoryInquiry,
 	MissionInput,
 	MissionsInquiry,
 } from '../../libs/dto/mission/mission.input.js';
-import { MissionFailure, MissionRefusal, MissionStatus } from '../../libs/enums/mission.enum.js';
+import type { PastMission } from '../../libs/dto/mission/mission.js';
+import { CLOSED_STATUSES, MissionFailure, MissionRefusal, MissionStatus } from '../../libs/enums/mission.enum.js';
 import { MapAreaType } from '../../libs/enums/site.enum.js';
 import { nodeNear } from '../../libs/road-map.js';
 import type { VdaState } from '../../libs/types/vda5050.js';
@@ -16,6 +18,7 @@ import { MqttConnection } from '../../mqtt/mqtt.connection.js';
 import { AlarmEntity } from '../../schemas/Alarm.entity.js';
 import type { MemberEntity } from '../../schemas/Member.entity.js';
 import { MissionEntity, ROBOT_BUSY_INDEX } from '../../schemas/Mission.entity.js';
+import { MissionEventEntity } from '../../schemas/MissionEvent.entity.js';
 import { RobotEntity } from '../../schemas/Robot.entity.js';
 import { SiteEntity } from '../../schemas/Site.entity.js';
 import { SocketGateway } from '../../socket/socket.gateway.js';
@@ -25,6 +28,9 @@ import { buildCancel, buildOrder, findCancel, type Progress, readProgress } from
 const ROBOT_STATUSES = [MissionStatus.ASSIGNED, MissionStatus.ACCEPTED, MissionStatus.CANCELLING];
 const WITH_ROBOT = In(ROBOT_STATUSES);
 const OPEN = In([MissionStatus.PENDING, ...ROBOT_STATUSES]);
+
+/** How many missions of the history are returned at once. */
+const PAGE = 50;
 
 /** The robot refuses an order that does not start where it stands, so the nearest node must be this near. */
 const NODE_REACH = 1; // metres
@@ -51,6 +57,35 @@ export class MissionService {
 	public async getMissions(member: MemberEntity, { siteId }: MissionsInquiry): Promise<MissionEntity[]> {
 		if (!(await this.siteService.findSite(member, siteId))) throw new ForbiddenException('No access to this site');
 		return this.missionRepository.find({ where: { siteId, missionStatus: OPEN }, order: { createdAt: 'ASC' } });
+	}
+
+	/** Closed missions with every status they reached, the newest mission first. */
+	public async getMissionHistory(member: MemberEntity, input: MissionHistoryInquiry): Promise<PastMission[]> {
+		const { siteId, missionStatus, robotId, from, to, before } = input;
+		if (!(await this.siteService.findSite(member, siteId))) throw new ForbiddenException('No access to this site');
+		const query = this.missionRepository
+			.createQueryBuilder('mission')
+			.where({ siteId, missionStatus: missionStatus ?? In(CLOSED_STATUSES), ...(robotId && { robotId }) })
+			.orderBy({ 'mission.createdAt': 'DESC', 'mission.id': 'DESC' })
+			.limit(PAGE);
+		if (from) query.andWhere('mission.createdAt >= :from', { from });
+		if (to) query.andWhere('mission.createdAt < :to', { to });
+		if (before) {
+			// The time alone would skip missions that were created in the same millisecond.
+			query.andWhere(
+				`(mission.createdAt, mission.id) < (SELECT m."createdAt", m."id" FROM "missions" m WHERE m."id" = :before)`,
+				{ before },
+			);
+		}
+		const missions = await query.getMany();
+		const events = await this.missionRepository.manager.find(MissionEventEntity, {
+			where: { missionId: In(missions.map(({ id }) => id)) },
+			order: { id: 'ASC' },
+		});
+		return missions.map((mission) => ({
+			...mission,
+			events: events.filter(({ missionId }) => missionId === mission.id),
+		}));
 	}
 
 	public async createMission(member: MemberEntity, input: MissionInput): Promise<MissionEntity> {

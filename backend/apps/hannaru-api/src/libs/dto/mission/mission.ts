@@ -30,3 +30,21 @@ export class Mission {
 	@Field(() => Int, { description: 'Grows with every change' })
 	version: number;
 }
+
+@ObjectType()
+export class MissionEvent {
+	@Field(() => ID)
+	id: string;
+
+	@Field(() => MissionStatus)
+	missionStatus: MissionStatus;
+
+	@Field(() => GraphQLISODateTime, { description: 'When the mission reached this status' })
+	createdAt: Date;
+}
+
+@ObjectType()
+export class PastMission extends Mission {
+	@Field(() => [MissionEvent], { description: 'Every status that the mission reached, oldest first' })
+	events: MissionEvent[];
+}

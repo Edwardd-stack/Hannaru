@@ -13,6 +13,9 @@ export enum MissionStatus {
 }
 registerEnumType(MissionStatus, { name: 'MissionStatus' });
 
+/** From these a mission never moves on. */
+export const CLOSED_STATUSES = [MissionStatus.COMPLETED, MissionStatus.FAILED, MissionStatus.CANCELLED];
+
 /** Why a command was refused, as `extensions.code` of the GraphQL error. */
 export enum MissionRefusal {
 	UNKNOWN_STATION = 'UNKNOWN_STATION',

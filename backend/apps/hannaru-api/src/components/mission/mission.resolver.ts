@@ -2,10 +2,11 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import {
 	AssignMissionInput,
 	CancelMissionInput,
+	MissionHistoryInquiry,
 	MissionInput,
 	MissionsInquiry,
 } from '../../libs/dto/mission/mission.input.js';
-import { Mission } from '../../libs/dto/mission/mission.js';
+import { Mission, PastMission } from '../../libs/dto/mission/mission.js';
 import { MemberRole } from '../../libs/enums/member.enum.js';
 import type { MemberEntity } from '../../schemas/Member.entity.js';
 import { AuthMember } from '../auth/decorators/authMember.decorator.js';
@@ -19,6 +20,14 @@ export class MissionResolver {
 	@Query(() => [Mission], { description: 'Missions that are waiting or with a robot, oldest first' })
 	public getMissions(@AuthMember() member: MemberEntity, @Args('input') input: MissionsInquiry): Promise<Mission[]> {
 		return this.missionService.getMissions(member, input);
+	}
+
+	@Query(() => [PastMission], { description: 'Closed missions, newest first, 50 at a time' })
+	public getMissionHistory(
+		@AuthMember() member: MemberEntity,
+		@Args('input') input: MissionHistoryInquiry,
+	): Promise<PastMission[]> {
+		return this.missionService.getMissionHistory(member, input);
 	}
 
 	@Mutation(() => Mission)
