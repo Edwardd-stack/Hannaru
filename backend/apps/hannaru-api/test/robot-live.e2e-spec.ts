@@ -104,26 +104,44 @@ it('has a database schema that matches the entities', async () => {
 	expect(upQueries.map(({ query }) => query)).toEqual([]);
 });
 
-it('shows a simulated robot moving, keeps its position, and notices when it is lost', async () => {
+it('lets a simulated robot carry out a mission, shows it live, and notices when the robot is lost', async () => {
 	const docker = promisify(execFile);
 	const container = `hannaru-${MANUFACTURER}`;
 	const received = await watchSite(siteA);
+	const missions: { missionStatus: string; version: number }[] = [];
+	sockets.at(-1)!.on('missionUpdated', (mission) => missions.push(mission));
 	const ofSimulator = () => received.filter(({ serialNumber }) => serialNumber === 'SIM-1');
 
 	// The same image that `docker compose --profile sim up` starts.
-	const environment = [`MANUFACTURER=${MANUFACTURER}`, 'SERIAL_NUMBER=SIM-1', 'MAP_ID=E2E-A'].flatMap((e) => ['-e', e]);
+	const environment = [`MANUFACTURER=${MANUFACTURER}`, 'SERIAL_NUMBER=SIM-1', 'MAP_ID=E2E-A', 'SPEED=8'].flatMap(
+		(e) => ['-e', e],
+	);
 	const run = ['compose', '-f', '../docker-compose.yml', '--profile', 'sim', 'run', '--rm', '-d', '--name', container];
 	await docker('docker', run.concat(environment, 'robot-simulator'));
 	try {
-		await vi.waitFor(() => expect(new Set(ofSimulator().flatMap(({ x }) => x ?? [])).size).toBeGreaterThanOrEqual(3), {
+		await vi.waitFor(() => expect(ofSimulator().at(-1)).toMatchObject({ connection: 'ONLINE', x: 6, y: 4 }), {
 			timeout: 10_000,
 			interval: 100,
 		});
-		expect(ofSimulator().at(-1)?.connection).toBe('ONLINE');
+		const create = `mutation ($input: MissionInput!) { createMission(input: $input) { id } }`;
+		const created = await graphql(test, create, cookie, { siteId: siteA, pickup: 'A2', dropoff: 'A1' });
+		const assign = `mutation ($input: AssignMissionInput!) { assignMission(input: $input) { id } }`;
+		const input = { missionId: created.data.createMission.id, robotId: ofSimulator()[0].id };
+		expect((await graphql(test, assign, cookie, input)).code).toBeUndefined();
+
+		await vi.waitFor(() => expect(missions.at(-1)?.missionStatus).toBe('COMPLETED'), { timeout: 20_000 });
+		expect(missions.map(({ missionStatus }) => missionStatus)).toEqual([
+			'PENDING',
+			'ASSIGNED',
+			'ACCEPTED',
+			'COMPLETED',
+		]);
+		const places = ofSimulator().flatMap(({ x }) => x ?? []);
+		expect(Math.max(...places)).toBe(26); // at the pickup
+		expect(new Set(places).size).toBeGreaterThan(4); // and on the way there and back
 
 		const saved = (await getRobots(siteA)).find(({ serialNumber }) => serialNumber === 'SIM-1');
-		expect(saved).toMatchObject({ connection: 'ONLINE', y: 4 });
-		expect(saved?.x).toBeGreaterThan(6);
+		expect(saved).toMatchObject({ connection: 'ONLINE', x: 16, y: 4 }); // at the dropoff
 	} finally {
 		await docker('docker', ['kill', container]);
 	}
@@ -133,7 +151,7 @@ it('shows a simulated robot moving, keeps its position, and notices when it is l
 	expect(new Set(versions).size).toBe(versions.length);
 	// Remove the retained last will, so that the broker does not keep test robots.
 	await robotClient.publishAsync(`vda5050/v3/${MANUFACTURER}/SIM-1/connection`, '', { retain: true, qos: 1 });
-});
+}, 45_000);
 
 it('ignores duplicate, late, invalid and foreign messages', async () => {
 	const received = await watchSite(siteA);
@@ -169,4 +187,12 @@ it('refuses to join a site that does not exist', async () => {
 	for (const siteId of [randomUUID(), 'E2E-A', null]) {
 		expect(await socket.timeout(5000).emitWithAck('joinSite', siteId)).toEqual({ ok: false });
 	}
+});
+
+// The last test, because it forgets the roads of the sites.
+it('can undo its last migration and run it again', async () => {
+	await test.db.undoLastMigration();
+	await test.db.runMigrations();
+	const { upQueries } = await test.db.driver.createSchemaBuilder().log();
+	expect(upQueries.map(({ query }) => query)).toEqual([]);
 });

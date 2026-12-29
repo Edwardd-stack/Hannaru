@@ -34,6 +34,9 @@ export const startTestApp = async (): Promise<TestApp> => {
 	setupApp(app);
 	await app.listen(0, '127.0.0.1');
 
+	const { MqttConnection } = await import('../src/mqtt/mqtt.connection.js');
+	await vi.waitFor(() => expect(app.get(MqttConnection).isConnected).toBe(true), { timeout: 10_000 });
+
 	const db = app.get(DataSource);
 	await db.query(readFileSync('apps/hannaru-api/src/database/seed.sql', 'utf8'));
 	const { port } = app.getHttpServer().address() as AddressInfo;
@@ -45,11 +48,25 @@ export const PASSWORD = 'only-for-tests';
 /** The stacks of every test site. */
 export const STATIONS = ['A1', 'A2', 'A3'];
 
+/** One straight road: start (6, 4), then a station every 10 m. */
+export const ROAD_MAP = {
+	nodes: ['start', ...STATIONS].map((id, index) => ({ id, x: 6 + index * 10, y: 4 })),
+	roads: [
+		['start', 'A1'],
+		['A1', 'A2'],
+		['A2', 'A3'],
+	],
+};
+
 export const addSite = async ({ db }: TestApp, code: string): Promise<string> => {
 	const [{ id }] = await db.query(
-		`INSERT INTO "sites" ("siteCode", "siteNameKo", "siteNameEn", "mapWidth", "mapHeight", "mapAreas")
-		 VALUES ($1, $1, $1, 120, 60, $2) RETURNING "id"`,
-		[code, JSON.stringify(STATIONS.map((label) => ({ type: 'STACK', label, x: 0, y: 0, width: 9, height: 9 })))],
+		`INSERT INTO "sites" ("siteCode", "siteNameKo", "siteNameEn", "mapWidth", "mapHeight", "mapAreas", "roadMap")
+		 VALUES ($1, $1, $1, 120, 60, $2, $3) RETURNING "id"`,
+		[
+			code,
+			JSON.stringify(STATIONS.map((label) => ({ type: 'STACK', label, x: 0, y: 0, width: 9, height: 9 }))),
+			JSON.stringify(ROAD_MAP),
+		],
 	);
 	return id;
 };
