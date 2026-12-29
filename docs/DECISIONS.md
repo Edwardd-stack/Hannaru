@@ -1,0 +1,63 @@
+# Decisions
+
+Newest last. Do not reopen one without a new fact.
+
+## 1. One repository (2026-12-29)
+
+- **Context:** one developer; TypeScript, Python and shared message schemas change together.
+- **Options:** separate backend and frontend repositories as in Nestar, or one repository.
+- **Decision:** one repository.
+- **Consequence:** one commit can change a message and everyone who uses it. The apps are still built and deployed
+  separately. CI will need path filters.
+
+## 2. Modular monolith, no microservices (2026-12-29)
+
+- **Context:** one team, one database, low load. A mission must never go to two robots.
+- **Options:** microservices, or one NestJS application with clear modules.
+- **Decision:** one application. A separate process only for a real reason: another language (Python simulator),
+  another load (vision, batch) or slow outside calls (LLM).
+- **Consequence:** the dispatch rule is one database transaction. Only the backend writes to the database, so a
+  module can still be moved out later.
+
+## 3. MQTT with VDA 5050 3.0.1 (2026-12-29)
+
+- **Context:** robots of different vendors must fit in.
+- **Options:** own topics and messages, or the industry standard.
+- **Decision:** VDA 5050, version pinned, official schemas in `contracts/`.
+- **Consequence:** messages are larger than needed today, but a ROS 2 robot can replace a simulated one in Stage 5
+  without a change in the backend.
+
+## 4. PostgreSQL and TypeORM with migrations (2026-12-29)
+
+- **Context:** sites, robots and missions are relational and need transactions. SQL was the most requested skill in
+  the Busan postings that were studied.
+- **Options:** MongoDB as in Nestar, or PostgreSQL.
+- **Decision:** PostgreSQL only. `synchronize` is off.
+- **Consequence:** every schema change is a reviewed migration. A test fails when migrations and entities differ.
+
+## 5. GraphQL for our UI, Socket.IO for live data, REST later (2026-12-29)
+
+- **Decision:** GraphQL (code-first) as in Nestar for reads and commands; Socket.IO with one room per site for live
+  updates; REST with OpenAPI in Stage 2 for WMS/MES.
+- **Consequence:** after every connection the browser joins its room first and then loads a snapshot, so nothing in
+  between is lost.
+
+## 6. Order of robot messages (2026-12-30)
+
+- **Context:** messages can arrive twice or late. `headerId` starts again at 0 when a robot restarts.
+- **Options:** compare `headerId`, or compare the robot's timestamp.
+- **Decision:** a `state` is saved only if its timestamp is newer, checked inside one SQL `UPDATE`. A timestamp more
+  than 60 seconds ahead is refused, because it would block all correct ones after it. `connection` messages are taken
+  in arrival order: a last will carries the time of connecting, not of the loss.
+- **Consequence:** a robot whose clock jumps back stays frozen until its clock catches up. Real robots need NTP.
+
+## 7. A version number on every robot row (2026-12-30)
+
+- **Context:** a live message can overtake the snapshot, and a lost connection does not change the state timestamp.
+- **Decision:** the database counts every change; the browser keeps the copy with the higher number.
+- **Consequence:** an old "online" can never replace a newer "connection lost".
+
+## 8. Local only until there is a login (2026-12-30)
+
+- **Decision:** PostgreSQL, MQTT and the API listen on 127.0.0.1.
+- **Consequence:** the system cannot be opened from another device yet. That is intended.

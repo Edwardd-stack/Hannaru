@@ -1,0 +1,77 @@
+# 한나루 (Hannaru)
+
+여러 제조사의 항만·물류 로봇을 한 화면에서 관제하는 플랫폼입니다. **현재 모든 로봇과 야드는 시뮬레이션입니다.**
+
+![시뮬레이션 야드의 실시간 지도](docs/images/live-map.jpg)
+
+현재 단계: **1a 관제 핵심 기능 개발 중.** 첫 번째 흐름(로봇 1대의 실시간 위치 표시)까지 동작합니다.
+자세한 상태는 [docs/STATE.md](docs/STATE.md), 계획은 [docs/ROADMAP.md](docs/ROADMAP.md)에 있습니다.
+
+## 구조
+
+```mermaid
+flowchart LR
+  R[로봇 시뮬레이터<br/>Python] -->|MQTT · VDA 5050| M[Mosquitto]
+  M --> A[NestJS API]
+  A --> D[(PostgreSQL)]
+  A -->|Socket.IO| W[Next.js 지도]
+  W -->|GraphQL| A
+```
+
+| 폴더 | 내용 |
+|---|---|
+| `backend/` | NestJS 12, TypeORM, GraphQL, Socket.IO, MQTT |
+| `frontend/` | Next.js 16 (Pages Router), Apollo Client, MUI, SCSS, 한국어·영어 |
+| `services/robot-simulator/` | Python 로봇 시뮬레이터 |
+| `contracts/vda5050/` | VDA 5050 3.0.1 공식 JSON 스키마 |
+| `docs/` | 현재 상태, 기술적 의사결정, 로드맵 |
+
+## 신경 쓴 부분
+
+- 로봇 메시지는 모두 공식 스키마로 검사하고, 중복되거나 늦게 도착한 메시지는 SQL `UPDATE` 조건 하나로 걸러 냅니다.
+- 로봇이 갑자기 꺼지면 MQTT Last Will로 "연결 끊김"을 표시합니다.
+- 브라우저는 다시 연결될 때마다 현장(Room)에 먼저 참여한 뒤 전체 상태를 불러오므로, 그 사이의 변경을 놓치지 않습니다.
+- 테스트는 실제 PostgreSQL, Mosquitto, 시뮬레이터 컨테이너로 전체 흐름을 확인합니다.
+
+이유와 다른 선택지는 [docs/DECISIONS.md](docs/DECISIONS.md)에 정리했습니다.
+
+## 실행
+
+Docker와 Node.js 22 이상이 필요합니다. `.env`의 비밀번호는 먼저 바꿔 주세요.
+
+```bash
+cp .env.example .env
+docker compose up -d --wait
+npm --prefix backend ci
+npm --prefix frontend ci
+```
+
+터미널 두 개에서 각각 실행합니다.
+
+```bash
+npm --prefix backend run start:dev
+npm --prefix frontend run dev
+```
+
+API가 처음 시작되면 테이블이 만들어집니다. 그다음 데모 데이터를 넣고 로봇을 켭니다.
+
+```bash
+npm --prefix backend run seed
+docker compose --profile sim up -d --build robot-simulator
+```
+
+http://localhost:3000 에서 지도를 볼 수 있습니다.
+
+## 테스트
+
+```bash
+npm --prefix backend run test:e2e
+npm --prefix frontend test
+docker build --target test --build-context contracts=contracts/vda5050 services/robot-simulator
+```
+
+## 참고
+
+- 로그인이 아직 없어 모든 포트는 `127.0.0.1`에서만 열립니다.
+- 비상 정지와 충돌 방지는 로봇과 현장 제어기의 역할이며, 이 플랫폼이 대신하지 않습니다.
+- 개발 과정에서 AI 코딩 도구를 사용했습니다.
