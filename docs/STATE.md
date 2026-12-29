@@ -1,7 +1,7 @@
 # State
 
-Updated: 2026-12-30. Stage: **1a, control core** (live map, login, missions, orders, cancellation, alarms and
-audit log finished, exit criteria not met yet).
+Updated: 2026-12-30. Stage: **1a, control core** (live map, login, missions, orders, cancellation, alarms,
+audit log and mission history finished, exit criteria not met yet).
 
 ## What works
 
@@ -31,6 +31,8 @@ audit log finished, exit criteria not met yet).
 - Operators create and assign. Only site managers and admins cancel.
 - Every command of a logged-in member is recorded: who, when, what, and the result, also when it was refused. The record
   is written before the command runs. Site managers and admins read it on the page `/logs`. See decision 14.
+- Every status a mission reaches is kept with its time. Members of a site find its ended missions on the page `/history`
+  by result, robot and period, each with all its changes and the reason of a failure. See decision 15.
 - UI in Korean and English, on desktop and phone, with a choice of site.
 
 ## Last test results (2026-12-30)
@@ -38,7 +40,7 @@ audit log finished, exit criteria not met yet).
 | Check | Result |
 |---|---|
 | Simulator, pytest | 14 passed |
-| Backend, end-to-end with real PostgreSQL, Mosquitto and simulator container | 45 passed |
+| Backend, end-to-end with real PostgreSQL, Mosquitto and simulator container | 50 passed |
 | Frontend, vitest | 4 passed |
 | Type check, lint, build of both apps | clean |
 | By hand in the browser | login, wrong password, logout, two sites, member blocked during an API restart, English |
@@ -47,7 +49,8 @@ audit log finished, exit criteria not met yet).
 | By hand, cancellation | the robot stops at the next node; connection lost while cancelling, then asked again |
 | By hand, alarms | simulator frozen during a mission and before an order: both alarms, acknowledged; the robot stopped by itself after waking |
 | By hand, command log | accepted and refused commands, empty site, English, phone width; older records and a refused reader with a faked answer |
-| Guards removed on purpose | the tests for simultaneous requests, silent robots and refused roles fail, as they should |
+| By hand, mission history | a mission cancelled on the way with its five changes, missions from before the history, filters, English, phone width; a second page with a faked answer |
+| Guards removed on purpose | the tests for simultaneous requests, silent robots, refused roles and pages of the history fail, as they should |
 | Built API (`node dist/...`) | starts |
 
 ## Known limits
@@ -69,7 +72,9 @@ audit log finished, exit criteria not met yet).
 - The robot gets the whole way at once. Nothing keeps two robots out of the same road yet.
 - A robot gets an order only when it stands within 1 m of a node of the site's roads. The simulated robot always stops at
   a node. A real one that stops between two nodes after a cancellation could not be sent on.
-- Ended missions show only while the page is open. There is no history of missions yet.
+- The mission history does not say who gave a command; that is in the audit log. It is searched by the time of creation,
+  not of the end, and does not update by itself while it is open.
+- Of missions from before 2026-12-30 05:00 only the creation and the sending of the order are known. The page says so.
 - The audit log has only the commands of members. Logins, and what the platform does by itself (failing a mission,
   stopping an unwanted order), are not in it. A request that GraphQL itself refuses, such as a missing field, is not either.
 - A command about a site that does not exist is recorded without a site, so it can only be seen in the database.
@@ -81,5 +86,4 @@ audit log finished, exit criteria not met yet).
 
 ## Next task
 
-Mission history. Ended missions must be found again, each with all its changes: when it was assigned, accepted, cancelled,
-completed or failed, and why.
+Ten robots. Ten simulated robots must work live on the map at the same time, and the load must be measured.

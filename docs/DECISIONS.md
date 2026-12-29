@@ -137,3 +137,17 @@ Newest last. Do not reopen one without a new fact.
 - **Consequence:** a new mutation is recorded without anybody thinking of it. A record without a result means that the end
   is unknown, and the page says so. "Accepted" means that the platform took the command, not that the robot carried
   it out (decision 11); the page shows the state of the mission next to it. Each command costs a few small queries more.
+
+## 15. The database writes the history of a mission (2026-12-30)
+
+- **Context:** seven different paths change the status of a mission: commands, reports of the robot, time limits. A
+  history with a gap is worse than none, because nobody sees the gap.
+- **Options:** write the change in every path; write it in the one method that they share; event sourcing, where the
+  status is computed from the changes; a trigger on `missions`.
+- **Decision:** a trigger writes a row to `mission_events` whenever a mission is created or its status changes. It
+  belongs to the same transaction, so an order that could not be sent leaves no trace of an assignment. The time is
+  `clock_timestamp()`, because `now()` is the start of a transaction that may have waited for the change before it.
+  Missions from before the table got only the two times that were known.
+- **Consequence:** code that is written later cannot forget the history. A part of the behaviour is in a migration and
+  not in the TypeScript code, so the entity names the trigger. The list is ordered by the creation of the mission,
+  which never changes, and pages continue after the last mission shown, so new missions do not shift them.
