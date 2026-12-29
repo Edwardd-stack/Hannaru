@@ -1,6 +1,6 @@
 @use '../variables' as *;
 
-.audit-page {
+.records-page {
 	padding: 24px;
 
 	h2 {
@@ -13,7 +13,7 @@
 	}
 }
 
-.audit-table {
+.records-table {
 	overflow-x: auto;
 
 	table {

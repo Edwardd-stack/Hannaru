@@ -4,8 +4,16 @@
 	"simulation": "시뮬레이션",
 	"simulationNote": "모든 로봇과 야드는 시뮬레이션입니다.",
 	"language": "English",
-	"status": { "connecting": "서버 연결 중", "live": "실시간", "lost": "서버 연결 끊김 · 재연결 중" },
-	"map": { "label": "{{site}} 지도", "water": "안벽 앞 수역", "scale": "눈금 한 칸 {{metres}} m" },
+	"status": {
+		"connecting": "서버 연결 중",
+		"live": "실시간",
+		"lost": "서버 연결 끊김 · 재연결 중"
+	},
+	"map": {
+		"label": "{{site}} 지도",
+		"water": "안벽 앞 수역",
+		"scale": "눈금 한 칸 {{metres}} m"
+	},
 	"site": "현장",
 	"login": {
 		"title": "로그인",
@@ -15,7 +23,11 @@
 		"logout": "로그아웃",
 		"wrong": "아이디 또는 비밀번호가 올바르지 않습니다."
 	},
-	"role": { "OPERATOR": "운영자", "SITE_MANAGER": "현장 관리자", "ADMIN": "시스템 관리자" },
+	"role": {
+		"OPERATOR": "운영자",
+		"SITE_MANAGER": "현장 관리자",
+		"ADMIN": "시스템 관리자"
+	},
 	"robots": "로봇",
 	"online": "{{total}}대 중 {{online}}대 온라인",
 	"connection": {
@@ -24,9 +36,21 @@
 		"HIBERNATING": "절전",
 		"CONNECTION_BROKEN": "연결 끊김"
 	},
-	"activity": { "driving": "주행 중", "charging": "충전 중", "idle": "대기" },
-	"field": { "battery": "배터리", "position": "위치", "heading": "방향", "updated": "마지막 보고" },
-	"alarm": { "title": "알람 ({{count}})", "acknowledge": "확인" },
+	"activity": {
+		"driving": "주행 중",
+		"charging": "충전 중",
+		"idle": "대기"
+	},
+	"field": {
+		"battery": "배터리",
+		"position": "위치",
+		"heading": "방향",
+		"updated": "마지막 보고"
+	},
+	"alarm": {
+		"title": "알람 ({{count}})",
+		"acknowledge": "확인"
+	},
 	"mission": {
 		"title": "임무",
 		"pickup": "출발",
@@ -56,9 +80,10 @@
 			"other": "로봇이 주문을 거절했습니다. ({{code}})"
 		}
 	},
+	"liveMap": "실시간 지도",
+	"older": "이전 기록 보기",
 	"audit": {
 		"title": "명령 기록",
-		"back": "실시간 지도",
 		"note": "누가 언제 어떤 명령을 내렸고 결과가 어떠했는지 보여 줍니다. 거절된 명령도 포함합니다.",
 		"time": "시간",
 		"member": "사용자",
@@ -70,7 +95,6 @@
 		"refused": "거절됨 ({{code}})",
 		"unknown": "결과가 기록되지 않았습니다. 임무 상태를 확인하세요.",
 		"empty": "아직 명령이 없습니다.",
-		"older": "이전 기록 보기",
 		"commands": {
 			"createMission": "임무 만들기",
 			"assignMission": "로봇 배정",

@@ -4,8 +4,16 @@
 	"simulation": "Simulation",
 	"simulationNote": "All robots and the yard are simulated.",
 	"language": "한국어",
-	"status": { "connecting": "Connecting", "live": "Live", "lost": "Connection lost · retrying" },
-	"map": { "label": "Map of {{site}}", "water": "Quayside water", "scale": "One stripe is {{metres}} m" },
+	"status": {
+		"connecting": "Connecting",
+		"live": "Live",
+		"lost": "Connection lost · retrying"
+	},
+	"map": {
+		"label": "Map of {{site}}",
+		"water": "Quayside water",
+		"scale": "One stripe is {{metres}} m"
+	},
 	"site": "Site",
 	"login": {
 		"title": "Log in",
@@ -15,7 +23,11 @@
 		"logout": "Log out",
 		"wrong": "The ID or password is wrong."
 	},
-	"role": { "OPERATOR": "Operator", "SITE_MANAGER": "Site manager", "ADMIN": "Administrator" },
+	"role": {
+		"OPERATOR": "Operator",
+		"SITE_MANAGER": "Site manager",
+		"ADMIN": "Administrator"
+	},
 	"robots": "Robots",
 	"online": "{{online}} of {{total}} online",
 	"connection": {
@@ -24,9 +36,21 @@
 		"HIBERNATING": "Hibernating",
 		"CONNECTION_BROKEN": "Connection lost"
 	},
-	"activity": { "driving": "Driving", "charging": "Charging", "idle": "Idle" },
-	"field": { "battery": "Battery", "position": "Position", "heading": "Heading", "updated": "Last report" },
-	"alarm": { "title": "Alarms ({{count}})", "acknowledge": "Acknowledge" },
+	"activity": {
+		"driving": "Driving",
+		"charging": "Charging",
+		"idle": "Idle"
+	},
+	"field": {
+		"battery": "Battery",
+		"position": "Position",
+		"heading": "Heading",
+		"updated": "Last report"
+	},
+	"alarm": {
+		"title": "Alarms ({{count}})",
+		"acknowledge": "Acknowledge"
+	},
 	"mission": {
 		"title": "Missions",
 		"pickup": "From",
@@ -56,9 +80,10 @@
 			"other": "The robot refused the order. ({{code}})"
 		}
 	},
+	"liveMap": "Live map",
+	"older": "Show older",
 	"audit": {
 		"title": "Command log",
-		"back": "Live map",
 		"note": "Who gave which command, when, and what came of it. Refused commands are listed too.",
 		"time": "Time",
 		"member": "Member",
@@ -70,7 +95,6 @@
 		"refused": "Refused ({{code}})",
 		"unknown": "The end was not recorded. Check the mission.",
 		"empty": "No commands yet.",
-		"older": "Show older",
 		"commands": {
 			"createMission": "Create mission",
 			"assignMission": "Assign robot",

@@ -49,7 +49,7 @@ const AuditTable = ({ siteId }: { siteId: string }) => {
 	if (error)
 		return <Alert severity="error">{t(codeOf(error) === 'FORBIDDEN' ? 'refusal.FORBIDDEN' : 'empty.error')}</Alert>;
 	return (
-		<div className="audit-table" aria-busy={loading}>
+		<div className="records-table" aria-busy={loading}>
 			<table>
 				<thead>
 					<tr>
@@ -81,7 +81,7 @@ const AuditTable = ({ siteId }: { siteId: string }) => {
 			{data && logs.length === 0 && <p>{t('audit.empty')}</p>}
 			{logs.length >= PAGE && !isComplete && (
 				<Button size="small" disabled={loading} onClick={() => void showOlder()}>
-					{t('audit.older')}
+					{t('older')}
 				</Button>
 			)}
 		</div>
