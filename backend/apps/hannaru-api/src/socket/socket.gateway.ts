@@ -10,6 +10,7 @@ import { isUUID } from 'class-validator';
 import type { Server, Socket } from 'socket.io';
 import { AuthService } from '../components/auth/auth.service.js';
 import { SiteService } from '../components/site/site.service.js';
+import type { MissionEntity } from '../schemas/Mission.entity.js';
 import type { RobotEntity } from '../schemas/Robot.entity.js';
 
 const roomOf = (siteId: string): string => `site:${siteId}`;
@@ -35,7 +36,7 @@ export class SocketGateway implements OnGatewayInit<Server> {
 	public async joinSite(@ConnectedSocket() client: Socket, @MessageBody() siteId: unknown): Promise<{ ok: boolean }> {
 		// Asked again, because the role or status may have changed since the connection was opened.
 		const session = await this.authService.authenticate(client.handshake.headers.cookie);
-		if (!session || !isUUID(siteId) || !(await this.siteService.canAccess(session.member, siteId as string))) {
+		if (!session || !isUUID(siteId) || !(await this.siteService.findSite(session.member, siteId as string))) {
 			return { ok: false };
 		}
 		const room = roomOf(siteId as string);
@@ -46,6 +47,10 @@ export class SocketGateway implements OnGatewayInit<Server> {
 
 	public sendRobot(robot: RobotEntity): void {
 		this.server.to(roomOf(robot.siteId)).emit('robotUpdated', robot);
+	}
+
+	public sendMission(mission: MissionEntity): void {
+		this.server.to(roomOf(mission.siteId)).emit('missionUpdated', mission);
 	}
 
 	/** Lets a logged-in member connect until the login expires. Returns the reason when it does not. */

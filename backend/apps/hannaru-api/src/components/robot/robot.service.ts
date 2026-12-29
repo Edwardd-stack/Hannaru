@@ -19,7 +19,7 @@ export class RobotService {
 	) {}
 
 	public async getRobots(member: MemberEntity, { siteId }: RobotsInquiry): Promise<RobotEntity[]> {
-		if (!(await this.siteService.canAccess(member, siteId))) throw new ForbiddenException('No access to this site');
+		if (!(await this.siteService.findSite(member, siteId))) throw new ForbiddenException('No access to this site');
 		return this.robotRepository.find({ where: { siteId }, order: { serialNumber: 'ASC' } });
 	}
 

@@ -17,8 +17,8 @@ export class SiteService {
 		return this.siteRepository.find({ where: sitesOf(member), order: { siteCode: 'ASC' } });
 	}
 
-	/** Also false for a site that does not exist, so the answer does not tell the two apart. */
-	public canAccess(member: MemberEntity, siteId: string): Promise<boolean> {
-		return this.siteRepository.existsBy({ ...sitesOf(member), id: siteId });
+	/** Null for a site of others and for one that does not exist, so the answer does not tell the two apart. */
+	public findSite(member: MemberEntity, siteId: string): Promise<SiteEntity | null> {
+		return this.siteRepository.findOneBy({ ...sitesOf(member), id: siteId });
 	}
 }
