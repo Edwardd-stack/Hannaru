@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 import { connectAsync, type MqttClient } from 'mqtt';
 import { io, type Socket } from 'socket.io-client';
-import { startTestApp, type TestApp } from './test-app.js';
+import { addMember, addSite, graphql, login, startTestApp, type TestApp } from './test-app.js';
 
 // Another manufacturer than the development robots, which may use the same broker at the same time.
 const MANUFACTURER = `e2e-${randomUUID().slice(0, 8)}`;
@@ -23,16 +23,8 @@ let test: TestApp;
 let robotClient: MqttClient;
 let siteA: string;
 let siteB: string;
+let cookie: string;
 const sockets: Socket[] = [];
-
-const addSite = async (code: string): Promise<string> => {
-	const [{ id }] = await test.db.query(
-		`INSERT INTO "sites" ("siteCode", "siteNameKo", "siteNameEn", "mapWidth", "mapHeight")
-		 VALUES ($1, $1, $1, 120, 60) RETURNING "id"`,
-		[code],
-	);
-	return id;
-};
 
 const addRobot = (siteId: string, serialNumber: string): Promise<unknown> =>
 	test.db.query(
@@ -41,26 +33,24 @@ const addRobot = (siteId: string, serialNumber: string): Promise<unknown> =>
 	);
 
 const getRobots = async (siteId: string): Promise<LiveRobot[]> => {
-	const response = await fetch(`${test.url}/graphql`, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({
-			query: `query ($input: RobotsInquiry!) {
-				getRobots(input: $input) { id siteId serialNumber connection x y stateAt }
-			}`,
-			variables: { input: { siteId } },
-		}),
-	});
-	const { data, errors } = (await response.json()) as { data: { getRobots: LiveRobot[] }; errors?: unknown };
-	expect(errors).toBeUndefined();
+	const query = `query ($input: RobotsInquiry!) {
+		getRobots(input: $input) { id siteId serialNumber connection x y stateAt }
+	}`;
+	const { data, code } = await graphql(test, query, cookie, { siteId });
+	expect(code).toBeUndefined();
 	return data.getRobots;
+};
+
+const openSocket = (): Socket => {
+	const socket = io(test.url, { transports: ['websocket'], extraHeaders: { cookie } });
+	sockets.push(socket);
+	return socket;
 };
 
 /** Opens a browser-like connection to one site and collects everything it receives. */
 const watchSite = async (siteId: string): Promise<LiveRobot[]> => {
 	const received: LiveRobot[] = [];
-	const socket = io(test.url, { transports: ['websocket'] });
-	sockets.push(socket);
+	const socket = openSocket();
 	socket.on('robotUpdated', (robot: LiveRobot) => received.push(robot));
 	expect(await socket.timeout(5000).emitWithAck('joinSite', siteId)).toEqual({ ok: true });
 	return received;
@@ -94,8 +84,10 @@ const publishState = (serialNumber: string, body: unknown): Promise<unknown> =>
 beforeAll(async () => {
 	test = await startTestApp();
 	robotClient = await connectAsync(process.env.MQTT_URL!);
-	siteA = await addSite('E2E-A');
-	siteB = await addSite('E2E-B');
+	siteA = await addSite(test, 'E2E-A');
+	siteB = await addSite(test, 'E2E-B');
+	await addMember(test, 'both-sites', 'OPERATOR', [siteA, siteB]);
+	cookie = await login(test, 'both-sites');
 	await addRobot(siteA, 'SIM-1');
 	await addRobot(siteA, 'A-1');
 	await addRobot(siteB, 'B-1');
@@ -173,8 +165,7 @@ it('sends the robots of one site only to the browsers of that site', async () =>
 });
 
 it('refuses to join a site that does not exist', async () => {
-	const socket = io(test.url, { transports: ['websocket'] });
-	sockets.push(socket);
+	const socket = openSocket();
 	for (const siteId of [randomUUID(), 'E2E-A', null]) {
 		expect(await socket.timeout(5000).emitWithAck('joinSite', siteId)).toEqual({ ok: false });
 	}

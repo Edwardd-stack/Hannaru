@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { hash } from 'bcryptjs';
 import pg from 'pg';
 import { DataSource } from 'typeorm';
 
-const TEST_DB = 'hannaru_test';
+// One database per worker, so that the test files can run at the same time.
+const TEST_DB = `hannaru_test_${process.env.VITEST_POOL_ID}`;
 
 export interface TestApp {
 	app: INestApplication;
@@ -36,4 +38,60 @@ export const startTestApp = async (): Promise<TestApp> => {
 	await db.query(readFileSync('apps/hannaru-api/src/database/seed.sql', 'utf8'));
 	const { port } = app.getHttpServer().address() as AddressInfo;
 	return { app, url: `http://127.0.0.1:${port}`, db };
+};
+
+export const PASSWORD = 'only-for-tests';
+
+export const addSite = async ({ db }: TestApp, code: string): Promise<string> => {
+	const [{ id }] = await db.query(
+		`INSERT INTO "sites" ("siteCode", "siteNameKo", "siteNameEn", "mapWidth", "mapHeight")
+		 VALUES ($1, $1, $1, 120, 60) RETURNING "id"`,
+		[code],
+	);
+	return id;
+};
+
+export const addMember = async (
+	{ db }: TestApp,
+	loginId: string,
+	memberRole: string,
+	siteIds: string[],
+): Promise<string> => {
+	const [{ id }] = await db.query(
+		`INSERT INTO "members" ("loginId", "memberPassword", "memberName", "memberRole")
+		 VALUES ($1, $2, $1, $3) RETURNING "id"`,
+		[loginId, await hash(PASSWORD, 10), memberRole],
+	);
+	for (const siteId of siteIds) await db.query(`INSERT INTO "site_members" VALUES ($1, $2)`, [siteId, id]);
+	return id;
+};
+
+export interface GraphqlAnswer {
+	data: any;
+	/** The code of the first error, for example UNAUTHENTICATED. */
+	code: string | undefined;
+	setCookie: string | null;
+}
+
+export const graphql = async (
+	{ url }: TestApp,
+	query: string,
+	cookie = '',
+	input?: unknown,
+): Promise<GraphqlAnswer> => {
+	const response = await fetch(`${url}/graphql`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json', cookie },
+		body: JSON.stringify({ query, variables: { input } }),
+	});
+	const { data, errors } = (await response.json()) as { data: any; errors?: { extensions: { code: string } }[] };
+	return { data, code: errors?.[0].extensions.code, setCookie: response.headers.get('set-cookie') };
+};
+
+export const LOGIN = `mutation ($input: LoginInput!) { login(input: $input) { loginId memberRole } }`;
+
+/** Logs in and returns the cookie, as the browser would send it back. */
+export const login = async (test: TestApp, loginId: string): Promise<string> => {
+	const { setCookie } = await graphql(test, LOGIN, '', { loginId, memberPassword: PASSWORD });
+	return setCookie!.split(';')[0];
 };
