@@ -16,7 +16,7 @@ export const LOGOUT: TypedDocumentNode<{ logout: boolean }, Record<string, never
 	}
 `;
 
-/** The missions on the page come from the live messages, so the answers carry no more than the id. */
+/** What the page shows comes from the live messages, so the answers carry no more than the id. */
 type Changed = Pick<Mission, 'id'>;
 
 export const CREATE_MISSION: TypedDocumentNode<{ createMission: Changed }, { input: MissionInput }> = gql`
@@ -41,6 +41,14 @@ export const ASSIGN_MISSION: TypedDocumentNode<
 export const CANCEL_MISSION: TypedDocumentNode<{ cancelMission: Changed }, { input: { missionId: string } }> = gql`
 	mutation CancelMission($input: CancelMissionInput!) {
 		cancelMission(input: $input) {
+			id
+		}
+	}
+`;
+
+export const ACKNOWLEDGE_ALARM: TypedDocumentNode<{ acknowledgeAlarm: Changed }, { input: { alarmId: string } }> = gql`
+	mutation AcknowledgeAlarm($input: AcknowledgeAlarmInput!) {
+		acknowledgeAlarm(input: $input) {
 			id
 		}
 	}

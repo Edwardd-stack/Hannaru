@@ -5,6 +5,7 @@ import { GET_SESSION, GET_SITE_STATE } from '../../apollo/user/query';
 import { API_URL } from '../config';
 import { MissionStatus } from '../enums/mission.enum';
 import { mergeOne, mergeSnapshot, type ById } from '../live';
+import type { Alarm } from '../types/alarm/alarm';
 import type { Mission } from '../types/mission/mission';
 import type { Robot } from '../types/robot/robot';
 
@@ -13,22 +14,25 @@ export type LiveStatus = 'connecting' | 'live' | 'lost';
 interface SiteState {
 	robots: ById<Robot>;
 	missions: ById<Mission>;
+	alarms: ById<Alarm>;
 }
 
 /** More belong in the history, not on the live page. */
 const ENDED_SHOWN = 5;
 
-const EMPTY: SiteState = { robots: {}, missions: {} };
+const EMPTY: SiteState = { robots: {}, missions: {}, alarms: {} };
 
 export interface LiveSite {
 	robots: Robot[];
 	/** Open missions, oldest first, then the last ones that ended while this page was open. */
 	missions: Mission[];
+	/** Not acknowledged yet, newest first. */
+	alarms: Alarm[];
 	status: LiveStatus;
 }
 
 /**
- * The robots and missions of one site, live. Every connection, also one after a loss, first joins the room of the
+ * The robots, missions and alarms of one site, live. Every connection, also one after a loss, first joins the room of the
  * site and then loads everything, so nothing that happened in between is missed. When the server refuses, the page
  * asks again who is logged in, and goes to the login page if nobody is.
  */
@@ -55,13 +59,14 @@ export const useLiveSite = (siteId: string | undefined): LiveSite => {
 				}
 				const { data } = await client.query({
 					query: GET_SITE_STATE,
-					variables: { robots: { siteId }, missions: { siteId } },
+					variables: { robots: { siteId }, missions: { siteId }, alarms: { siteId } },
 					fetchPolicy: 'network-only',
 				});
 				if (!active || !socket.connected || !data) return;
 				live = {
 					robots: mergeSnapshot(live.robots, data.getRobots),
 					missions: mergeSnapshot(live.missions, data.getMissions),
+					alarms: mergeSnapshot(live.alarms, data.getAlarms),
 				};
 				setState(live);
 				setStatus('live');
@@ -93,6 +98,10 @@ export const useLiveSite = (siteId: string | undefined): LiveSite => {
 			live = { ...live, missions: mergeOne(live.missions, mission) };
 			setState((shown) => ({ ...shown, missions: mergeOne(shown.missions, mission) }));
 		});
+		socket.on('alarmUpdated', (alarm: Alarm) => {
+			live = { ...live, alarms: mergeOne(live.alarms, alarm) };
+			setState((shown) => ({ ...shown, alarms: mergeOne(shown.alarms, alarm) }));
+		});
 
 		return () => {
 			active = false;
@@ -115,6 +124,9 @@ export const useLiveSite = (siteId: string | undefined): LiveSite => {
 			...missions.filter((mission) => !isShownAtEnd(mission) && mission.missionStatus !== MissionStatus.CANCELLED),
 			...missions.filter(isShownAtEnd).slice(-ENDED_SHOWN),
 		],
+		alarms: Object.values(state.alarms)
+			.filter(({ acknowledgedAt }) => !acknowledgedAt)
+			.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
 		status,
 	};
 };

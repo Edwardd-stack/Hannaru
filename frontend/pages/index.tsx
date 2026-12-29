@@ -6,6 +6,7 @@ import Button from '@mui/material/Button';
 import { useTranslation } from 'next-i18next/pages';
 import { GET_SESSION } from '../apollo/user/query';
 import { isUnauthenticated } from '../libs/errors';
+import AlarmPanel from '../libs/components/alarm/AlarmPanel';
 import MemberMenu from '../libs/components/layout/MemberMenu';
 import SiteSelect, { siteNameOf } from '../libs/components/layout/SiteSelect';
 import TopBar from '../libs/components/layout/TopBar';
@@ -24,7 +25,7 @@ const LiveMapPage = () => {
 	const isLoggedOut = isUnauthenticated(error);
 	const sites = isLoggedOut ? [] : (data?.getSites ?? []);
 	const site = sites.find(({ siteCode }) => siteCode === query.site) ?? sites[0];
-	const { robots, missions, status } = useLiveSite(site?.id);
+	const { robots, missions, alarms, status } = useLiveSite(site?.id);
 	const liveStatus = error ? 'lost' : status;
 
 	useEffect(() => {
@@ -48,6 +49,7 @@ const LiveMapPage = () => {
 			{data && site ? (
 				<main className="live-view">
 					<div>
+						<AlarmPanel key={`alarms-${site.id}`} alarms={alarms} robots={robots} isLive={status === 'live'} />
 						<SiteMap site={site} siteName={siteNameOf(site, locale)} robots={robots} />
 						<MissionPanel
 							key={site.id}

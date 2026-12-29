@@ -1,0 +1,21 @@
+@use '../variables' as *;
+
+.alarm-panel {
+	display: grid;
+	gap: 8px;
+	padding: 24px 24px 0;
+
+	h2 {
+		font-size: 18px;
+	}
+
+	time {
+		color: $ink-soft;
+	}
+}
+
+@media (max-width: $mobile) {
+	.alarm-panel {
+		padding: 16px 16px 0;
+	}
+}

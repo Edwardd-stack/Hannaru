@@ -26,6 +26,7 @@
 	},
 	"activity": { "driving": "Driving", "charging": "Charging", "idle": "Idle" },
 	"field": { "battery": "Battery", "position": "Position", "heading": "Heading", "updated": "Last report" },
+	"alarm": { "title": "Alarms ({{count}})", "acknowledge": "Acknowledge" },
 	"mission": {
 		"title": "Missions",
 		"pickup": "From",
@@ -36,7 +37,6 @@
 		"noRobot": "No free robot",
 		"assign": "Assign",
 		"cancel": "Cancel",
-		"cancelAgain": "Ask again to cancel",
 		"status": {
 			"PENDING": "Waiting",
 			"ASSIGNED": "Waiting for the robot",
@@ -47,6 +47,8 @@
 			"CANCELLED": "Cancelled"
 		},
 		"failure": {
+			"NOT_ACCEPTED": "The robot did not accept the order in time.",
+			"ROBOT_LOST": "The robot has not reported for a minute. It may still be moving, so check on site.",
 			"ORDER_LOST": "The robot restarted and lost the order.",
 			"ACTION_FAILED": "The robot could not pick up or drop the load.",
 			"START_NODE_OUT_OF_RANGE": "The robot refused: it is not at the start of the route.",
@@ -58,7 +60,7 @@
 		"UNKNOWN_STATION": "Choose two different stations.",
 		"MISSION_NOT_PENDING": "This mission is already assigned or cancelled.",
 		"MISSION_CLOSED": "This mission is already closed.",
-		"CANCEL_NOT_SENT": "The robot is not connected, so it was not asked to stop. It may still be working on the mission.",
+		"ALARM_ACKNOWLEDGED": "Somebody has already acknowledged this alarm.",
 		"ROBOT_OFF_ROAD": "The robot does not stand at a stop of the map, so no order can be sent.",
 		"NO_ROUTE": "No road leads there.",
 		"ORDER_NOT_SENT": "The connection to the robots is down, so the order was not sent. The mission is still waiting.",

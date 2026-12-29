@@ -26,6 +26,7 @@
 	},
 	"activity": { "driving": "주행 중", "charging": "충전 중", "idle": "대기" },
 	"field": { "battery": "배터리", "position": "위치", "heading": "방향", "updated": "마지막 보고" },
+	"alarm": { "title": "알람 ({{count}})", "acknowledge": "확인" },
 	"mission": {
 		"title": "임무",
 		"pickup": "출발",
@@ -36,7 +37,6 @@
 		"noRobot": "배정 가능한 로봇 없음",
 		"assign": "배정",
 		"cancel": "취소",
-		"cancelAgain": "취소 다시 요청",
 		"status": {
 			"PENDING": "대기",
 			"ASSIGNED": "로봇 응답 대기",
@@ -47,6 +47,8 @@
 			"CANCELLED": "취소됨"
 		},
 		"failure": {
+			"NOT_ACCEPTED": "로봇이 제한 시간 안에 주문을 수락하지 않았습니다.",
+			"ROBOT_LOST": "로봇이 1분 동안 보고하지 않았습니다. 아직 움직이고 있을 수 있으니 현장을 확인하세요.",
 			"ORDER_LOST": "로봇이 재시작되어 주문을 잃었습니다.",
 			"ACTION_FAILED": "로봇이 화물을 싣거나 내리지 못했습니다.",
 			"START_NODE_OUT_OF_RANGE": "로봇이 출발 지점에서 벗어나 주문을 거절했습니다.",
@@ -58,7 +60,7 @@
 		"UNKNOWN_STATION": "출발지와 도착지를 서로 다르게 선택하세요.",
 		"MISSION_NOT_PENDING": "이미 배정되었거나 취소된 임무입니다.",
 		"MISSION_CLOSED": "이미 종료된 임무입니다.",
-		"CANCEL_NOT_SENT": "로봇과 연결되지 않아 취소를 요청하지 못했습니다. 로봇이 임무를 계속하고 있을 수 있습니다.",
+		"ALARM_ACKNOWLEDGED": "이미 다른 사용자가 확인한 알람입니다.",
 		"ROBOT_OFF_ROAD": "로봇이 지도의 정차 지점에 있지 않아 주문을 보낼 수 없습니다.",
 		"NO_ROUTE": "로봇이 갈 수 있는 길이 없습니다.",
 		"ORDER_NOT_SENT": "로봇 통신이 끊겨 주문을 보내지 못했습니다. 임무는 대기 상태로 남아 있습니다.",

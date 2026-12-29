@@ -1,14 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { useMutation } from '@apollo/client/react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import { useTranslation } from 'next-i18next/pages';
 import { ASSIGN_MISSION, CANCEL_MISSION, CREATE_MISSION } from '../../../apollo/user/mutation';
-import { codeOf } from '../../errors';
 import { MemberRole } from '../../enums/member.enum';
 import { MissionStatus } from '../../enums/mission.enum';
 import { RobotConnection } from '../../enums/robot.enum';
 import { MapAreaType } from '../../enums/site.enum';
+import { useCommand } from '../../hooks/useCommand';
 import type { Member } from '../../types/member/member';
 import type { Mission } from '../../types/mission/mission';
 import type { Robot } from '../../types/robot/robot';
@@ -25,8 +25,8 @@ interface MissionPanelProps {
 
 /** Creates missions and chooses their robots. The list itself changes only through the live messages. */
 const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelProps) => {
-	const { t, i18n } = useTranslation();
-	const [refusal, setRefusal] = useState<string | null>(null);
+	const { t } = useTranslation();
+	const { run, refusal, clearRefusal } = useCommand();
 	const [createMission, creating] = useMutation(CREATE_MISSION);
 	const [assignMission, assigning] = useMutation(ASSIGN_MISSION);
 	const [cancelMission, cancelling] = useMutation(CANCEL_MISSION);
@@ -39,16 +39,6 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 		missionStatus === MissionStatus.CANCELLING;
 	const busy = new Set(missions.filter(isWithRobot).map(({ robotId }) => robotId));
 	const freeRobots = robots.filter(({ id, connection }) => connection === RobotConnection.ONLINE && !busy.has(id));
-
-	const run = async (command: () => Promise<unknown>): Promise<void> => {
-		setRefusal(null);
-		try {
-			await command();
-		} catch (error) {
-			const code = codeOf(error);
-			setRefusal(code && i18n.exists(`refusal.${code}`) ? `refusal.${code}` : 'refusal.other');
-		}
-	};
 
 	const create = (event: FormEvent<HTMLFormElement>): void => {
 		event.preventDefault();
@@ -63,10 +53,11 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 		void run(() => assignMission({ variables: { input: { missionId, robotId } } }));
 	};
 
-	/** Also while the robot is stopping: the request may have got lost, and asking again is harmless. */
 	const isCancellable = (mission: Mission) =>
 		member.memberRole !== MemberRole.OPERATOR &&
-		(mission.missionStatus === MissionStatus.PENDING || isWithRobot(mission));
+		(mission.missionStatus === MissionStatus.PENDING ||
+			mission.missionStatus === MissionStatus.ASSIGNED ||
+			mission.missionStatus === MissionStatus.ACCEPTED);
 
 	return (
 		<section className="mission-panel">
@@ -83,7 +74,7 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 				</Button>
 			</form>
 			{refusal && (
-				<Alert severity="error" onClose={() => setRefusal(null)}>
+				<Alert severity="error" onClose={clearRefusal}>
 					{t(refusal)}
 				</Alert>
 			)}
@@ -124,7 +115,7 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 								disabled={isLocked}
 								onClick={() => void run(() => cancelMission({ variables: { input: { missionId: mission.id } } }))}
 							>
-								{t(mission.missionStatus === MissionStatus.CANCELLING ? 'mission.cancelAgain' : 'mission.cancel')}
+								{t('mission.cancel')}
 							</Button>
 						)}
 					</li>
