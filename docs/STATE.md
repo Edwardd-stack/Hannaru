@@ -1,7 +1,7 @@
 # State
 
-Updated: 2026-12-30. Stage: **1a, control core** (live map, login, missions, orders, cancellation, alarms,
-audit log, mission history, ten robots, the browser test, CI and the new look finished, exit criteria not met yet).
+Updated: 2026-12-30. Stage: **1a, control core, finished** (live map, login, missions, orders, cancellation, alarms, audit log,
+mission history, ten robots, the browser test, CI, the new look, the demo video).
 
 ## What works
 
@@ -36,6 +36,9 @@ audit log, mission history, ten robots, the browser test, CI and the new look fi
 - UI in Korean and English, on desktop and phone, with a choice of site.
 - The live map shows the site from a control tower, with robots as small vehicles. A robot has the same number and colour
   on the map and in the lists: blue drives, green charges, red has lost its connection. See decision 18.
+- `npm --prefix frontend run demo:video` films `docs/images/demo.mp4` and its short loop for the README again after a change
+  of the UI. Playwright plays the story of `frontend/demo/demo.spec.ts` with the built programs, a new database and the
+  simulator, and ffmpeg joins the pictures. Nothing in the film is staged except the pause of the simulator, which it says.
 
 ## Last test results (2026-12-30)
 
@@ -90,10 +93,11 @@ audit log, mission history, ten robots, the browser test, CI and the new look fi
 - The ship, the cranes and the number of containers on the map are scenery. The platform does not know the stock of a yard.
 - Robots are drawn larger than they are and always in front of the containers. Two robots at the same place cover each other.
 - The browser test covers the main flow in Chrome and in Korean. Cancelling, alarms and the English page are not in it.
+- GitHub does not play a video file of a repository, it only offers the download. A video uploaded in GitHub's editor plays.
 - Robots drive through each other. Nothing reserves a road or avoids a collision, and the simulator does not notice one.
 - The API handles one robot message at a time, so on the developer's laptop it keeps up with 125 robots and falls behind with 150.
 - The ten simulated robots share a process, so a crash of the simulator takes all of them away at once.
 
 ## Next task
 
-The demo video and the README.
+Stage 1b, see [ROADMAP.md](ROADMAP.md).
