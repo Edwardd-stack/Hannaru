@@ -1,0 +1,25 @@
+import { type CanActivate, type ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { GqlExecutionContext } from '@nestjs/graphql';
+import { AuthService } from '../auth.service.js';
+import { IS_PUBLIC } from '../decorators/public.decorator.js';
+
+/** Runs before every query and mutation, so a new one is closed unless it is marked @Public(). */
+@Injectable()
+export class AuthGuard implements CanActivate {
+	constructor(
+		private readonly reflector: Reflector,
+		private readonly authService: AuthService,
+	) {}
+
+	public async canActivate(context: ExecutionContext): Promise<boolean> {
+		// SocketGateway lets only logged-in members connect, and checks the site itself.
+		if (context.getType() === 'ws') return true;
+		if (this.reflector.get<boolean>(IS_PUBLIC, context.getHandler())) return true;
+		const { req } = GqlExecutionContext.create(context).getContext();
+		const session = await this.authService.authenticate(req.headers.cookie);
+		if (!session) throw new UnauthorizedException('Log in first');
+		req.member = session.member;
+		return true;
+	}
+}

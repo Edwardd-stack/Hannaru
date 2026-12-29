@@ -2,6 +2,7 @@ import { ApolloDriver, type ApolloDriverConfig } from '@nestjs/apollo';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
+import type { Request, Response } from 'express';
 import { ComponentsModule } from './components/components.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { validateEnv } from './libs/env.js';
@@ -15,6 +16,8 @@ import { SocketModule } from './socket/socket.module.js';
 		GraphQLModule.forRoot<ApolloDriverConfig>({
 			driver: ApolloDriver,
 			autoSchemaFile: true,
+			// Login and logout set a cookie, so they need the response as well.
+			context: ({ req, res }: { req: Request; res: Response }) => ({ req, res }),
 			graphiql: process.env.NODE_ENV !== 'production',
 		}),
 		DatabaseModule,
