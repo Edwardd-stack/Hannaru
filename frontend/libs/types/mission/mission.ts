@@ -20,3 +20,18 @@ export interface MissionInput {
 	pickup: string;
 	dropoff: string;
 }
+
+/** A closed mission with every status that it reached, oldest first. */
+export interface PastMission extends Mission {
+	events: { id: string; missionStatus: MissionStatus; createdAt: string }[];
+}
+
+export interface MissionHistoryInput {
+	siteId: string;
+	missionStatus?: MissionStatus;
+	robotId?: string;
+	from?: string;
+	to?: string;
+	/** The id of the last mission that is already shown. */
+	before?: string;
+}

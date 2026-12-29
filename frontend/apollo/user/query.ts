@@ -2,7 +2,7 @@ import { gql, type TypedDocumentNode } from '@apollo/client';
 import type { Alarm } from '../../libs/types/alarm/alarm';
 import type { AuditLog } from '../../libs/types/audit/audit-log';
 import type { Member } from '../../libs/types/member/member';
-import type { Mission } from '../../libs/types/mission/mission';
+import type { Mission, MissionHistoryInput, PastMission } from '../../libs/types/mission/mission';
 import type { Robot } from '../../libs/types/robot/robot';
 import type { Site } from '../../libs/types/site/site';
 
@@ -130,6 +130,40 @@ export const GET_AUDIT_LOGS: TypedDocumentNode<AuditLogsData, AuditLogsVariables
 		getRobots(input: $robots) {
 			id
 			robotName
+		}
+	}
+`;
+
+export const GET_ROBOTS: TypedDocumentNode<
+	{ getRobots: Pick<Robot, 'id' | 'robotName'>[] },
+	{ input: { siteId: string } }
+> = gql`
+	query GetRobots($input: RobotsInquiry!) {
+		getRobots(input: $input) {
+			id
+			robotName
+		}
+	}
+`;
+
+export const GET_MISSION_HISTORY: TypedDocumentNode<
+	{ getMissionHistory: Omit<PastMission, 'siteId' | 'version'>[] },
+	{ input: MissionHistoryInput }
+> = gql`
+	query GetMissionHistory($input: MissionHistoryInquiry!) {
+		getMissionHistory(input: $input) {
+			id
+			pickup
+			dropoff
+			missionStatus
+			robotId
+			failureCode
+			createdAt
+			events {
+				id
+				missionStatus
+				createdAt
+			}
 		}
 	}
 `;

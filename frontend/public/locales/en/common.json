@@ -82,6 +82,19 @@
 	},
 	"liveMap": "Live map",
 	"older": "Show older",
+	"history": {
+		"title": "Mission history",
+		"note": "Missions that have ended, with every change. The newest mission comes first.",
+		"all": "All",
+		"firstDay": "Created from",
+		"lastDay": "to",
+		"result": "Result",
+		"created": "Created",
+		"mission": "Mission",
+		"changes": "Changes",
+		"incomplete": "Later changes happened before the history was kept.",
+		"empty": "No missions found."
+	},
 	"audit": {
 		"title": "Command log",
 		"note": "Who gave which command, when, and what came of it. Refused commands are listed too.",

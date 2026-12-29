@@ -13,6 +13,22 @@
 	}
 }
 
+.filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	margin-bottom: 16px;
+
+	select,
+	input {
+		padding: 4px 8px;
+		border: 1px solid $rule;
+		background: $paper;
+		color: inherit;
+		font: inherit;
+	}
+}
+
 .records-table {
 	overflow-x: auto;
 

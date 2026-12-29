@@ -37,6 +37,9 @@ const LiveMapPage = () => {
 						{t(`status.${liveStatus}`)}
 					</p>
 				)}
+				{site && member && (
+					<Link href={{ pathname: '/history', query: { site: site.siteCode } }}>{t('history.title')}</Link>
+				)}
 				{site && member && member.memberRole !== MemberRole.OPERATOR && (
 					<Link href={{ pathname: '/logs', query: { site: site.siteCode } }}>{t('audit.title')}</Link>
 				)}
