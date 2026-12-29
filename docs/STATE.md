@@ -1,7 +1,7 @@
 # State
 
-Updated: 2026-12-30. Stage: **1a, control core** (live map, login, missions, orders, cancellation, alarms,
-audit log, mission history, ten robots, the browser test and CI finished, exit criteria not met yet).
+Updated: 2026-12-30. Stage: **1a, control core, finished** (live map, login, missions, orders, cancellation, alarms, audit log,
+mission history, ten robots, the browser test, CI, the new look, the demo video).
 
 ## What works
 
@@ -34,6 +34,11 @@ audit log, mission history, ten robots, the browser test and CI finished, exit c
 - Every status a mission reaches is kept with its time. Members of a site find its ended missions on the page `/history`
   by result, robot and period, each with all its changes and the reason of a failure. See decision 15.
 - UI in Korean and English, on desktop and phone, with a choice of site.
+- The live map shows the site from a control tower, with robots as small vehicles. A robot has the same number and colour
+  on the map and in the lists: blue drives, green charges, red has lost its connection. See decision 18.
+- `npm --prefix frontend run demo:video` films `docs/images/demo.mp4` and its short loop for the README again after a change
+  of the UI. Playwright plays the story of `frontend/demo/demo.spec.ts` with the built programs, a new database and the
+  simulator, and ffmpeg joins the pictures. Nothing in the film is staged except the pause of the simulator, which it says.
 
 ## Last test results (2026-12-30)
 
@@ -41,7 +46,7 @@ audit log, mission history, ten robots, the browser test and CI finished, exit c
 |---|---|
 | Simulator, pytest | 15 passed |
 | Backend, end-to-end with real PostgreSQL, Mosquitto and simulator container | 51 passed |
-| Frontend, vitest | 4 passed |
+| Frontend, vitest | 10 passed |
 | Type check, lint, build of both apps | clean |
 | By hand in the browser | login, wrong password, logout, two sites, member blocked during an API restart, English |
 | By hand, missions | create, assign, cancel, two windows live, operator refused, phone width |
@@ -50,7 +55,8 @@ audit log, mission history, ten robots, the browser test and CI finished, exit c
 | By hand, alarms | simulator frozen during a mission and before an order: both alarms, acknowledged; the robot stopped by itself after waking |
 | By hand, command log | accepted and refused commands, empty site, English, phone width; older records and a refused reader with a faked answer |
 | By hand, mission history | a mission cancelled on the way with its five changes, missions from before the history, filters, English, phone width; a second page with a faked answer |
-| Browser, Playwright with the built API and web page | 2 passed |
+| Browser, Playwright with the built API and web page | 2 passed, also with the new look |
+| By hand, new look | four missions at once, an alarm, all robots lost, both sites, English, login, history and command log; widths 390, 820, 1360 and 1920 |
 | CI on GitHub, commit 2e2eefb | all four jobs passed in about two minutes |
 | By hand, ten robots | ten missions at the same time, all completed; all robots lost and back again; phone width |
 | Load, see [LOAD.md](LOAD.md) | 10 robots: no report lost, 95 % reach a client within 7 ms; 125 robots still work, 150 are too many |
@@ -84,12 +90,14 @@ audit log, mission history, ten robots, the browser test and CI finished, exit c
 - A command about a site that does not exist is recorded without a site, so it can only be seen in the database.
 - The database refuses to change or delete a finished record, but whoever owns the database can remove that protection.
 - The audit log is never shortened, and it cannot be searched or exported yet.
-- The look of the UI is provisional. The owner will choose from several designs later.
+- The ship, the cranes and the number of containers on the map are scenery. The platform does not know the stock of a yard.
+- Robots are drawn larger than they are and always in front of the containers. Two robots at the same place cover each other.
 - The browser test covers the main flow in Chrome and in Korean. Cancelling, alarms and the English page are not in it.
+- GitHub does not play a video file of a repository, it only offers the download. A video uploaded in GitHub's editor plays.
 - Robots drive through each other. Nothing reserves a road or avoids a collision, and the simulator does not notice one.
 - The API handles one robot message at a time, so on the developer's laptop it keeps up with 125 robots and falls behind with 150.
 - The ten simulated robots share a process, so a crash of the simulator takes all of them away at once.
 
 ## Next task
 
-The new look. Several designs to compare, of which the owner chooses one, without changes to the logic.
+Stage 1b, see [ROADMAP.md](ROADMAP.md).

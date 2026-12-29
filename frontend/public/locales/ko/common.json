@@ -10,9 +10,7 @@
 		"lost": "서버 연결 끊김 · 재연결 중"
 	},
 	"map": {
-		"label": "{{site}} 지도",
-		"water": "안벽 앞 수역",
-		"scale": "눈금 한 칸 {{metres}} m"
+		"label": "{{site}} 지도"
 	},
 	"site": "현장",
 	"login": {
@@ -39,9 +37,11 @@
 	"activity": {
 		"driving": "주행 중",
 		"charging": "충전 중",
-		"idle": "대기"
+		"idle": "대기",
+		"goal": "{{goal}}행"
 	},
 	"field": {
+		"serialNumber": "일련번호",
 		"battery": "배터리",
 		"position": "위치",
 		"heading": "방향",

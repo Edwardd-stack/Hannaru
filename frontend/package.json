@@ -12,7 +12,8 @@
 		"lint": "oxlint",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
-		"test:browser": "npm --prefix ../backend run build && npm run build && playwright test"
+		"test:browser": "npm --prefix ../backend run build && npm run build && playwright test",
+		"demo:video": "npm --prefix ../backend run build && npm run build && playwright test --config playwright.demo.config.ts"
 	},
 	"engines": {
 		"node": ">=22"

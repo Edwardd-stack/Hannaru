@@ -31,8 +31,8 @@ Notion holds the same plan as 70 numbered tasks.
 | 8 | ~~Mission history~~ | Done 2026-12-30: ended missions are found by result, robot and period, each with all its changes |
 | 9 | ~~Ten robots~~ | Done 2026-12-30: ten simulated robots live on the map; load measured, see [LOAD.md](LOAD.md) |
 | 10 | ~~Browser test and CI~~ | Done 2026-12-30: the main flow runs in Playwright on every push, and the built API starts |
-| 11 | New look | Several designs to compare, the owner chooses one; no logic changes |
-| 12 | Demo video and README | Login to completed mission in under two minutes |
+| 11 | ~~New look~~ | Done 2026-12-30: the owner chose the view from a control tower out of six designs; no logic changes |
+| 12 | ~~Demo video and README~~ | Done 2026-12-30: login to completed mission in 46 seconds of the video, with robots at three times their normal speed |
 
 Before any public deployment: MQTT accounts with per-robot topic permissions, TLS, a limit on login attempts,
 and closing the live connections of members who are blocked or moved.

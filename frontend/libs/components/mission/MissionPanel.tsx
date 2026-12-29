@@ -13,6 +13,7 @@ import type { Member } from '../../types/member/member';
 import type { Mission } from '../../types/mission/mission';
 import type { Robot } from '../../types/robot/robot';
 import type { Site } from '../../types/site/site';
+import RobotMark from '../map/RobotMark';
 
 interface MissionPanelProps {
 	member: Member;
@@ -61,18 +62,20 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 
 	return (
 		<section className="mission-panel">
-			<h2>{t('mission.title')}</h2>
-			<form onSubmit={create}>
-				<label>
-					{t('mission.pickup')} <StationSelect name="pickup" stations={stations} initial={stations[0]} />
-				</label>
-				<label>
-					{t('mission.dropoff')} <StationSelect name="dropoff" stations={stations} initial={stations[1]} />
-				</label>
-				<Button type="submit" variant="contained" size="small" disabled={isLocked}>
-					{t('mission.create')}
-				</Button>
-			</form>
+			<header>
+				<h2>{t('mission.title')}</h2>
+				<form onSubmit={create}>
+					<label>
+						{t('mission.pickup')} <StationSelect name="pickup" stations={stations} initial={stations[0]} />
+					</label>
+					<label>
+						{t('mission.dropoff')} <StationSelect name="dropoff" stations={stations} initial={stations[1]} />
+					</label>
+					<Button type="submit" variant="contained" disabled={isLocked}>
+						{t('mission.create')}
+					</Button>
+				</form>
+			</header>
 			{refusal && (
 				<Alert severity="error" onClose={clearRefusal}>
 					{t(refusal)}
@@ -82,16 +85,19 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 			<ul>
 				{missions.map((mission) => (
 					<li key={mission.id}>
+						<MissionRobot robot={robots.find(({ id }) => id === mission.robotId)} />
 						<strong>
 							{mission.pickup} → {mission.dropoff}
 						</strong>
-						<span className="state">{t(`mission.status.${mission.missionStatus}`)}</span>
+						<span className={`state ${mission.missionStatus.toLowerCase()}`}>
+							{t(`mission.status.${mission.missionStatus}`)}
+						</span>
 						{mission.failureCode && (
 							<span className="failure">
 								{t([`mission.failure.${mission.failureCode}`, 'mission.failure.other'], { code: mission.failureCode })}
 							</span>
 						)}
-						{mission.missionStatus === MissionStatus.PENDING ? (
+						{mission.missionStatus === MissionStatus.PENDING && (
 							<form onSubmit={(event) => assign(event, mission.id)}>
 								<select name="robotId" aria-label={t('mission.robot')} disabled={freeRobots.length === 0}>
 									{freeRobots.length === 0 && <option>{t('mission.noRobot')}</option>}
@@ -101,16 +107,14 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 										</option>
 									))}
 								</select>
-								<Button type="submit" size="small" disabled={isLocked || freeRobots.length === 0}>
+								<Button type="submit" variant="contained" disabled={isLocked || freeRobots.length === 0}>
 									{t('mission.assign')}
 								</Button>
 							</form>
-						) : (
-							<span>{robots.find(({ id }) => id === mission.robotId)?.robotName}</span>
 						)}
 						{isCancellable(mission) && (
 							<Button
-								size="small"
+								variant="contained"
 								color="inherit"
 								disabled={isLocked}
 								onClick={() => void run(() => cancelMission({ variables: { input: { missionId: mission.id } } }))}
@@ -124,6 +128,10 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 		</section>
 	);
 };
+
+/** The number of the robot, or an empty circle while nobody has the mission. */
+const MissionRobot = ({ robot }: { robot?: Robot }) =>
+	robot ? <RobotMark robot={robot} /> : <span className="robot-mark" aria-hidden="true" />;
 
 const StationSelect = ({ name, stations, initial }: { name: string; stations: string[]; initial?: string }) => (
 	<select name={name} defaultValue={initial}>

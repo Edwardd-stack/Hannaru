@@ -10,9 +10,7 @@
 		"lost": "Connection lost · retrying"
 	},
 	"map": {
-		"label": "Map of {{site}}",
-		"water": "Quayside water",
-		"scale": "One stripe is {{metres}} m"
+		"label": "Map of {{site}}"
 	},
 	"site": "Site",
 	"login": {
@@ -39,9 +37,11 @@
 	"activity": {
 		"driving": "Driving",
 		"charging": "Charging",
-		"idle": "Idle"
+		"idle": "Idle",
+		"goal": "to {{goal}}"
 	},
 	"field": {
+		"serialNumber": "Serial number",
 		"battery": "Battery",
 		"position": "Position",
 		"heading": "Heading",

@@ -1,30 +1,22 @@
 @use '../variables' as *;
 
 .mission-panel {
-	padding: 0 24px 24px;
-
-	h2 {
-		margin-bottom: 8px;
-		font-size: 18px;
-	}
-
+	header,
 	form {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 16px;
+		gap: 8px 14px;
 	}
 
-	select {
-		padding: 4px 8px;
-		border: 1px solid $rule;
-		background: $paper;
-		color: inherit;
-		font: inherit;
+	header {
+		justify-content: space-between;
+		margin-bottom: 8px;
 	}
 
 	.count {
-		margin-top: 12px;
+		padding: 12px 0;
+		border-top: 1px solid $rule;
 		color: $ink-soft;
 	}
 
@@ -32,18 +24,59 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 16px;
-		padding: 8px 0;
-		border-bottom: 1px solid $rule;
+		min-height: 48px;
+		gap: 6px 12px;
+		padding: 5px 0;
+		border-top: 1px solid $rule;
+
+		strong {
+			font-size: 17px;
+			white-space: nowrap;
+		}
+
+		form {
+			gap: 8px;
+		}
+
+		// The controls stand on the right, whichever of them are there.
+		form,
+		> .MuiButton-root {
+			margin-left: auto;
+		}
+
+		form + .MuiButton-root {
+			margin-left: 0;
+		}
 	}
 
 	.state {
 		color: $ink-soft;
+		font-size: 14px;
+
+		&.accepted {
+			color: $drive-ink;
+		}
+	}
+
+	.failure {
+		flex: 1 1 200px;
+		color: $lost-ink;
+		font-size: 14px;
+	}
+
+	.MuiButton-colorInherit {
+		min-width: 0;
+		padding: 4px 12px;
+		background: $mist;
+
+		&:hover {
+			background: $rule;
+		}
 	}
 }
 
-@media (max-width: $mobile) {
-	.mission-panel {
-		padding: 16px 16px 24px;
+@media (max-width: 480px) {
+	.mission-panel li form + .MuiButton-root {
+		margin-left: auto;
 	}
 }

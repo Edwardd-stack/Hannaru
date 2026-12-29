@@ -39,7 +39,10 @@ const LoginPage = () => {
 			<TopBar />
 			<main className="notice">
 				<form className="login-form" onSubmit={(event) => void submit(event)}>
-					<h2>{t('login.title')}</h2>
+					<div>
+						<h2>{t('login.title')}</h2>
+						<p>{t('tagline')}</p>
+					</div>
 					<TextField
 						name="loginId"
 						label={t('login.id')}

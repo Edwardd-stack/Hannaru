@@ -1,6 +1,19 @@
+@use '../variables' as *;
+
 .login-form {
 	display: grid;
-	width: min(100%, 360px);
+	width: min(100%, 400px);
 	gap: 16px;
+	padding: 32px;
+	border-radius: 14px;
+	background: $white;
 	text-align: left;
+
+	h2 {
+		font-size: 22px;
+	}
+
+	p {
+		color: $ink-soft;
+	}
 }

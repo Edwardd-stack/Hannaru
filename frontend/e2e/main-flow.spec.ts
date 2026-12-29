@@ -34,7 +34,9 @@ test('an operator logs in, gives a robot a mission and follows it until it is co
 	await expect(mission).toContainText('수행 중');
 	await expect(marker).not.toHaveAttribute('style', start!);
 	await expect(mission).toContainText('완료', { timeout: 30_000 });
-	await expect(marker).toHaveAttribute('style', 'transform: translate(60px, 56px);'); // the stop of A2
+	const robot = page.locator('.robot-panel li', { hasText: '한나루 1호' }).first();
+	await robot.getByText('한나루 1호').click();
+	await expect(robot).toContainText('60.0, 4.0 m'); // the stop of A2
 
 	await page.getByRole('link', { name: '임무 이력' }).click();
 	const record = page.getByRole('row', { name: 'A1 → A2' });

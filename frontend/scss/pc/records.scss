@@ -4,7 +4,7 @@
 	padding: 24px;
 
 	h2 {
-		font-size: 18px;
+		font-size: 22px;
 	}
 
 	> p {
@@ -16,17 +16,9 @@
 .filters {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
 	gap: 8px 16px;
 	margin-bottom: 16px;
-
-	select,
-	input {
-		padding: 4px 8px;
-		border: 1px solid $rule;
-		background: $paper;
-		color: inherit;
-		font: inherit;
-	}
 }
 
 .records-table {
@@ -39,11 +31,15 @@
 
 	th,
 	td {
-		padding: 8px 16px 8px 0;
+		padding: 10px 20px 10px 0;
 		border-bottom: 1px solid $rule;
 		text-align: left;
 		vertical-align: top;
 		white-space: nowrap;
+	}
+
+	th {
+		border-bottom-color: $border;
 	}
 
 	th,
@@ -58,6 +54,6 @@
 	}
 
 	.refused .result {
-		color: $live;
+		color: $lost-ink;
 	}
 }
