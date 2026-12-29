@@ -64,6 +64,7 @@ export const GET_SITE_STATE: TypedDocumentNode<{ getRobots: Robot[]; getMissions
 				dropoff
 				missionStatus
 				robotId
+				failureCode
 				createdAt
 				version
 			}

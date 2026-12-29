@@ -15,11 +15,14 @@ interface SiteState {
 	missions: ById<Mission>;
 }
 
+/** More belong in the history, not on the live page. */
+const ENDED_SHOWN = 5;
+
 const EMPTY: SiteState = { robots: {}, missions: {} };
 
 export interface LiveSite {
 	robots: Robot[];
-	/** Waiting and assigned missions, oldest first. */
+	/** Open missions, oldest first, then the last ones that ended while this page was open. */
 	missions: Mission[];
 	status: LiveStatus;
 }
@@ -99,11 +102,16 @@ export const useLiveSite = (siteId: string | undefined): LiveSite => {
 		};
 	}, [client, siteId]);
 
+	const missions = Object.values(state.missions).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+	const isEnded = ({ missionStatus }: Mission) =>
+		missionStatus === MissionStatus.COMPLETED || missionStatus === MissionStatus.FAILED;
+
 	return {
 		robots: Object.values(state.robots).sort((a, b) => a.serialNumber.localeCompare(b.serialNumber)),
-		missions: Object.values(state.missions)
-			.filter(({ missionStatus }) => missionStatus !== MissionStatus.CANCELLED)
-			.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+		missions: [
+			...missions.filter((mission) => !isEnded(mission) && mission.missionStatus !== MissionStatus.CANCELLED),
+			...missions.filter(isEnded).slice(-ENDED_SHOWN),
+		],
 		status,
 	};
 };

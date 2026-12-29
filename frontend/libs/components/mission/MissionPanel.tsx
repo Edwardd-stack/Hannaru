@@ -33,7 +33,9 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 	const isLocked = !isLive || creating.loading || assigning.loading || cancelling.loading;
 
 	const stations = site.mapAreas.flatMap(({ type, label }) => (type === MapAreaType.STACK && label ? [label] : []));
-	const busy = new Set(missions.map(({ robotId }) => robotId));
+	const isWithRobot = ({ missionStatus }: Mission) =>
+		missionStatus === MissionStatus.ASSIGNED || missionStatus === MissionStatus.ACCEPTED;
+	const busy = new Set(missions.filter(isWithRobot).map(({ robotId }) => robotId));
 	const freeRobots = robots.filter(({ id, connection }) => connection === RobotConnection.ONLINE && !busy.has(id));
 
 	const run = async (command: () => Promise<unknown>): Promise<void> => {
@@ -58,6 +60,11 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 		const robotId = String(new FormData(event.currentTarget).get('robotId'));
 		void run(() => assignMission({ variables: { input: { missionId, robotId } } }));
 	};
+
+	/** A mission that the robot has accepted can only be stopped by the robot, which it cannot do yet. */
+	const isCancellable = ({ missionStatus }: Mission) =>
+		member.memberRole !== MemberRole.OPERATOR &&
+		(missionStatus === MissionStatus.PENDING || missionStatus === MissionStatus.ASSIGNED);
 
 	return (
 		<section className="mission-panel">
@@ -86,6 +93,11 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 							{mission.pickup} → {mission.dropoff}
 						</strong>
 						<span className="state">{t(`mission.status.${mission.missionStatus}`)}</span>
+						{mission.failureCode && (
+							<span className="failure">
+								{t([`mission.failure.${mission.failureCode}`, 'mission.failure.other'], { code: mission.failureCode })}
+							</span>
+						)}
 						{mission.missionStatus === MissionStatus.PENDING ? (
 							<form onSubmit={(event) => assign(event, mission.id)}>
 								<select name="robotId" aria-label={t('mission.robot')} disabled={freeRobots.length === 0}>
@@ -103,7 +115,7 @@ const MissionPanel = ({ member, site, robots, missions, isLive }: MissionPanelPr
 						) : (
 							<span>{robots.find(({ id }) => id === mission.robotId)?.robotName}</span>
 						)}
-						{member.memberRole !== MemberRole.OPERATOR && (
+						{isCancellable(mission) && (
 							<Button
 								size="small"
 								color="inherit"

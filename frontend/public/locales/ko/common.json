@@ -36,12 +36,29 @@
 		"noRobot": "배정 가능한 로봇 없음",
 		"assign": "배정",
 		"cancel": "취소",
-		"status": { "PENDING": "대기", "ASSIGNED": "로봇 배정됨" }
+		"status": {
+			"PENDING": "대기",
+			"ASSIGNED": "로봇 응답 대기",
+			"ACCEPTED": "수행 중",
+			"COMPLETED": "완료",
+			"FAILED": "실패"
+		},
+		"failure": {
+			"ORDER_LOST": "로봇이 재시작되어 주문을 잃었습니다.",
+			"ACTION_FAILED": "로봇이 화물을 싣거나 내리지 못했습니다.",
+			"START_NODE_OUT_OF_RANGE": "로봇이 출발 지점에서 벗어나 주문을 거절했습니다.",
+			"OTHER_ORDER_ACTIVE": "로봇이 다른 주문을 수행 중이라 거절했습니다.",
+			"other": "로봇이 주문을 거절했습니다. ({{code}})"
+		}
 	},
 	"refusal": {
 		"UNKNOWN_STATION": "출발지와 도착지를 서로 다르게 선택하세요.",
 		"MISSION_NOT_PENDING": "이미 배정되었거나 취소된 임무입니다.",
 		"MISSION_CLOSED": "이미 종료된 임무입니다.",
+		"MISSION_WITH_ROBOT": "주문이 로봇에 전달되어 지금은 취소할 수 없습니다.",
+		"ROBOT_OFF_ROAD": "로봇이 지도의 정차 지점에 있지 않아 주문을 보낼 수 없습니다.",
+		"NO_ROUTE": "로봇이 갈 수 있는 길이 없습니다.",
+		"ORDER_NOT_SENT": "로봇 통신이 끊겨 주문을 보내지 못했습니다. 임무는 대기 상태로 남아 있습니다.",
 		"ROBOT_UNAVAILABLE": "이 현장에서 온라인 상태인 로봇이 아닙니다.",
 		"ROBOT_BUSY": "이미 다른 임무가 있는 로봇입니다.",
 		"FORBIDDEN": "이 작업을 할 권한이 없습니다.",

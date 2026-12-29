@@ -36,12 +36,29 @@
 		"noRobot": "No free robot",
 		"assign": "Assign",
 		"cancel": "Cancel",
-		"status": { "PENDING": "Waiting", "ASSIGNED": "Robot assigned" }
+		"status": {
+			"PENDING": "Waiting",
+			"ASSIGNED": "Waiting for the robot",
+			"ACCEPTED": "In progress",
+			"COMPLETED": "Completed",
+			"FAILED": "Failed"
+		},
+		"failure": {
+			"ORDER_LOST": "The robot restarted and lost the order.",
+			"ACTION_FAILED": "The robot could not pick up or drop the load.",
+			"START_NODE_OUT_OF_RANGE": "The robot refused: it is not at the start of the route.",
+			"OTHER_ORDER_ACTIVE": "The robot refused: it works on another order.",
+			"other": "The robot refused the order. ({{code}})"
+		}
 	},
 	"refusal": {
 		"UNKNOWN_STATION": "Choose two different stations.",
 		"MISSION_NOT_PENDING": "This mission is already assigned or cancelled.",
 		"MISSION_CLOSED": "This mission is already closed.",
+		"MISSION_WITH_ROBOT": "The order is with the robot, so it cannot be cancelled now.",
+		"ROBOT_OFF_ROAD": "The robot does not stand at a stop of the map, so no order can be sent.",
+		"NO_ROUTE": "No road leads there.",
+		"ORDER_NOT_SENT": "The connection to the robots is down, so the order was not sent. The mission is still waiting.",
 		"ROBOT_UNAVAILABLE": "This robot is not online at this site.",
 		"ROBOT_BUSY": "This robot already has a mission.",
 		"FORBIDDEN": "You are not allowed to do this.",
