@@ -7,7 +7,7 @@ import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import { useTranslation } from 'next-i18next/pages';
 import { LOGIN } from '../apollo/user/mutation';
-import { isUnauthenticated } from '../libs/auth';
+import { isUnauthenticated } from '../libs/errors';
 import TopBar from '../libs/components/layout/TopBar';
 import { getTranslations } from '../libs/i18n';
 

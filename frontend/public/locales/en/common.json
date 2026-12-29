@@ -26,6 +26,27 @@
 	},
 	"activity": { "driving": "Driving", "charging": "Charging", "idle": "Idle" },
 	"field": { "battery": "Battery", "position": "Position", "heading": "Heading", "updated": "Last report" },
+	"mission": {
+		"title": "Missions",
+		"pickup": "From",
+		"dropoff": "To",
+		"create": "Create mission",
+		"empty": "No open missions.",
+		"robot": "Robot",
+		"noRobot": "No free robot",
+		"assign": "Assign",
+		"cancel": "Cancel",
+		"status": { "PENDING": "Waiting", "ASSIGNED": "Robot assigned" }
+	},
+	"refusal": {
+		"UNKNOWN_STATION": "Choose two different stations.",
+		"MISSION_NOT_PENDING": "This mission is already assigned or cancelled.",
+		"MISSION_CLOSED": "This mission is already closed.",
+		"ROBOT_UNAVAILABLE": "This robot is not online at this site.",
+		"ROBOT_BUSY": "This robot already has a mission.",
+		"FORBIDDEN": "You are not allowed to do this.",
+		"other": "It is unclear whether the request went through. Check the list and try again."
+	},
 	"none": "None",
 	"empty": {
 		"site": "You have no site yet. Ask an administrator to add you to one.",

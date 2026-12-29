@@ -1,5 +1,6 @@
 import { gql, type TypedDocumentNode } from '@apollo/client';
 import type { Member } from '../../libs/types/member/member';
+import type { Mission } from '../../libs/types/mission/mission';
 import type { Robot } from '../../libs/types/robot/robot';
 import type { Site } from '../../libs/types/site/site';
 
@@ -31,23 +32,40 @@ export const GET_SESSION: TypedDocumentNode<{ getMe: Member; getSites: Site[] },
 	}
 `;
 
-export const GET_ROBOTS: TypedDocumentNode<{ getRobots: Robot[] }, { input: { siteId: string } }> = gql`
-	query GetRobots($input: RobotsInquiry!) {
-		getRobots(input: $input) {
-			id
-			siteId
-			robotName
-			manufacturer
-			serialNumber
-			connection
-			x
-			y
-			theta
-			battery
-			charging
-			driving
-			stateAt
-			version
+interface SiteStateVariables {
+	robots: { siteId: string };
+	missions: { siteId: string };
+}
+
+/** Everything that changes live at one site. */
+export const GET_SITE_STATE: TypedDocumentNode<{ getRobots: Robot[]; getMissions: Mission[] }, SiteStateVariables> =
+	gql`
+		query GetSiteState($robots: RobotsInquiry!, $missions: MissionsInquiry!) {
+			getRobots(input: $robots) {
+				id
+				siteId
+				robotName
+				manufacturer
+				serialNumber
+				connection
+				x
+				y
+				theta
+				battery
+				charging
+				driving
+				stateAt
+				version
+			}
+			getMissions(input: $missions) {
+				id
+				siteId
+				pickup
+				dropoff
+				missionStatus
+				robotId
+				createdAt
+				version
+			}
 		}
-	}
-`;
+	`;

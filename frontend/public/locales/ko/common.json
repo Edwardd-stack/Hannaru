@@ -26,6 +26,27 @@
 	},
 	"activity": { "driving": "주행 중", "charging": "충전 중", "idle": "대기" },
 	"field": { "battery": "배터리", "position": "위치", "heading": "방향", "updated": "마지막 보고" },
+	"mission": {
+		"title": "임무",
+		"pickup": "출발",
+		"dropoff": "도착",
+		"create": "임무 만들기",
+		"empty": "진행 중인 임무가 없습니다.",
+		"robot": "로봇",
+		"noRobot": "배정 가능한 로봇 없음",
+		"assign": "배정",
+		"cancel": "취소",
+		"status": { "PENDING": "대기", "ASSIGNED": "로봇 배정됨" }
+	},
+	"refusal": {
+		"UNKNOWN_STATION": "출발지와 도착지를 서로 다르게 선택하세요.",
+		"MISSION_NOT_PENDING": "이미 배정되었거나 취소된 임무입니다.",
+		"MISSION_CLOSED": "이미 종료된 임무입니다.",
+		"ROBOT_UNAVAILABLE": "이 현장에서 온라인 상태인 로봇이 아닙니다.",
+		"ROBOT_BUSY": "이미 다른 임무가 있는 로봇입니다.",
+		"FORBIDDEN": "이 작업을 할 권한이 없습니다.",
+		"other": "요청이 처리되었는지 확인할 수 없습니다. 목록을 확인하고 다시 시도하세요."
+	},
 	"none": "없음",
 	"empty": {
 		"site": "볼 수 있는 현장이 없습니다. 관리자에게 현장 등록을 요청하세요.",
