@@ -4,11 +4,13 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MemberEntity } from '../../schemas/Member.entity.js';
+import { AuditModule } from '../audit/audit.module.js';
 import { AuthService, TOKEN_SECONDS } from './auth.service.js';
 import { AuthGuard } from './guards/auth.guard.js';
 
 @Module({
 	imports: [
+		AuditModule,
 		TypeOrmModule.forFeature([MemberEntity]),
 		JwtModule.registerAsync({
 			inject: [ConfigService],
