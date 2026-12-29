@@ -9,6 +9,7 @@
 		"start:dev": "nest start hannaru-api --watch",
 		"start:prod": "node dist/apps/hannaru-api/main",
 		"seed": "node scripts/seed.mjs",
+		"load": "nest build hannaru-api && node scripts/load.mjs",
 		"format": "prettier --write \"apps/**/*.ts\" \"scripts/*.mjs\"",
 		"format:check": "prettier --check \"apps/**/*.ts\" \"scripts/*.mjs\"",
 		"lint": "oxlint apps/ scripts/",
