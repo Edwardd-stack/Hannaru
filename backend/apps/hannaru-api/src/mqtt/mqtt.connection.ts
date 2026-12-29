@@ -9,6 +9,7 @@ import { checkCommand, VDA_VERSION, type VdaCommands } from './vda5050.validator
 export class MqttConnection implements OnApplicationShutdown {
 	private readonly logger = new Logger(MqttConnection.name);
 	private client?: MqttClient;
+	private connectedAt = Infinity;
 	/** VDA 5050 counts messages per robot and topic. */
 	private readonly headerIds = new Map<string, number>();
 
@@ -24,6 +25,7 @@ export class MqttConnection implements OnApplicationShutdown {
 		};
 		client.on('connect', () => {
 			this.logger.log('Connected to the MQTT broker');
+			this.connectedAt = Date.now();
 			client.subscribe(topics, (error) => {
 				if (error) this.logger.error(`Subscription failed: ${error.message}`);
 			});
@@ -35,6 +37,11 @@ export class MqttConnection implements OnApplicationShutdown {
 
 	public get isConnected(): boolean {
 		return this.client?.connected ?? false;
+	}
+
+	/** For how long we have been able to hear the robots, in seconds. Before that, their silence means nothing. */
+	public get listeningSeconds(): number {
+		return this.isConnected ? (Date.now() - this.connectedAt) / 1000 : 0;
 	}
 
 	/** Sends a robot a command. Throws when it did not leave. That it left does not mean that the robot got it. */
