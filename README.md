@@ -1,10 +1,12 @@
 # 한나루 (Hannaru)
 
+[![CI](https://github.com/Edwardd-stack/Hannaru/actions/workflows/ci.yml/badge.svg)](https://github.com/Edwardd-stack/Hannaru/actions/workflows/ci.yml)
+
 여러 제조사의 항만·물류 로봇을 한 화면에서 관제하는 플랫폼입니다. **현재 모든 로봇과 야드는 시뮬레이션입니다.**
 
 ![임무를 수행 중인 로봇이 보이는 시뮬레이션 야드의 실시간 지도](docs/images/live-map.jpg)
 
-현재 단계: **1a 관제 핵심 기능 개발 중.** 로그인한 운영자가 임무를 만들어 배정하면, 로봇이 VDA 5050 주문을 받아 화물을 옮기고 그 과정이 지도에 실시간으로 보입니다. 수행 중인 임무를 취소할 수 있고, 로봇이 응답하지 않으면 알람이 표시됩니다. 모든 명령은 실행자, 시간, 결과와 함께 기록되고, 끝난 임무는 모든 상태 변경과 함께 다시 찾아볼 수 있습니다. 시뮬레이션 로봇 10대가 한 지도에서 동시에 임무를 수행하며, 다음 작업은 브라우저 테스트와 CI입니다.
+현재 단계: **1a 관제 핵심 기능 개발 중.** 로그인한 운영자가 임무를 만들어 배정하면, 로봇이 VDA 5050 주문을 받아 화물을 옮기고 그 과정이 지도에 실시간으로 보입니다. 수행 중인 임무를 취소할 수 있고, 로봇이 응답하지 않으면 알람이 표시됩니다. 모든 명령은 실행자, 시간, 결과와 함께 기록되고, 끝난 임무는 모든 상태 변경과 함께 다시 찾아볼 수 있습니다. 시뮬레이션 로봇 10대가 한 지도에서 동시에 임무를 수행하며, 다음 작업은 화면 디자인 시안 비교입니다.
 자세한 상태는 [docs/STATE.md](docs/STATE.md), 계획은 [docs/ROADMAP.md](docs/ROADMAP.md)에 있습니다.
 
 ## 구조
@@ -40,6 +42,7 @@ flowchart LR
 - 임무의 상태 변경은 DB 트리거가 같은 트랜잭션에서 이력으로 남깁니다. 어떤 경로로 바뀌어도 빠지지 않고, 전송에 실패해 취소된 배정은 흔적을 남기지 않습니다.
 - 로봇 10대가 쉬지 않고 임무를 수행하는 동안 부하를 측정했습니다. 60초 동안 유실된 보고는 없었고, 95%가 브로커에서 클라이언트까지 7ms 안에 도착했습니다. 노트북 한 대에서 잰 값이며, 한계(125대까지 정상, 150대부터 지연)와 추정 원인은 [docs/LOAD.md](docs/LOAD.md)에 적었습니다.
 - 테스트는 실제 PostgreSQL, Mosquitto, 시뮬레이터 컨테이너로 전체 흐름을 확인합니다.
+- GitHub Actions는 Push마다 모든 테스트를 실행합니다. Playwright가 빌드된 API와 웹을 Chrome에서 열어, 운영자가 로그인해 임무를 배정하고 로봇이 완료할 때까지의 흐름을 확인합니다.
 
 이유와 다른 선택지는 [docs/DECISIONS.md](docs/DECISIONS.md)에 정리했습니다.
 
@@ -81,6 +84,7 @@ http://localhost:3000 에서 로그인하면 지도를 볼 수 있습니다. 비
 ```bash
 npm --prefix backend run test:e2e
 npm --prefix frontend test
+npm --prefix frontend run test:browser   # Google Chrome 필요, 개발용 API와 웹을 먼저 끕니다
 npm --prefix backend run load   # 부하 측정: 개발용 API와 시뮬레이터를 먼저 끕니다
 docker build --target test --build-context contracts=contracts/vda5050 services/robot-simulator
 ```

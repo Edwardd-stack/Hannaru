@@ -16,10 +16,13 @@ Port and logistics robot control platform. Everything is simulated. Read `docs/S
 |---|---|
 | root | `docker compose up -d --wait`, `docker compose --profile sim up -d --build robot-simulator` |
 | `backend/` | `npm run start:dev`, `npm run seed`, `npm run load -- [robots] [seconds]`, `npm run test:e2e`, `npm run typecheck`, `npm run lint`, `npm run build` |
-| `frontend/` | `npm run dev`, `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` |
+| `frontend/` | `npm run dev`, `npm test`, `npm run test:browser`, `npm run typecheck`, `npm run lint`, `npm run build` |
 | `services/robot-simulator/` | `docker build --target test --build-context contracts=../../contracts/vda5050 .` |
 
 The backend tests need PostgreSQL, Mosquitto and the simulator image. They use their own databases `hannaru_test_*`.
+`test:browser` needs Google Chrome and the ports 3000 and 3007, so stop the development servers first. It uses the
+database `hannaru_browser` and removes the simulator container at the end. `.github/workflows/ci.yml` runs everything on
+every push.
 
 ## Rules
 

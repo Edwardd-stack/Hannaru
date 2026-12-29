@@ -163,3 +163,15 @@ Newest last. Do not reopen one without a new fact.
   a tool that only sends HTTP requests cannot do. It uses the built API, a database of its own and the real simulator.
 - **Consequence:** the measurement can be repeated with one command and shows lost reports, not only averages. All runs
   on one computer, so the figures are good for comparing versions, not for promising a capacity.
+
+## 17. The browser test uses the built programs, the real simulator and the installed Chrome (2026-12-30)
+
+- **Context:** the main flow must be checked in a real browser on every push, and also that the built API starts. The
+  other tests load the API from its source.
+- **Options:** a test against the development servers; a test with a faked API; one with the built API, the built page,
+  PostgreSQL, Mosquitto and the simulator. Playwright's own browsers, or the Chrome that is already installed.
+- **Decision:** the built programs and the real services, in one test that follows an operator from login to the history
+  of a completed mission. Chrome is on the machines of GitHub and of the developer, so no browser is downloaded. A new
+  database for every run keeps test missions out of the demo site. The simulated robots drive four times as fast.
+- **Consequence:** one test covers every part at once, but it needs the ports of the development servers, and a failure does
+  not name the part. The trace that CI keeps shows each step. Rules and edge cases stay in the faster backend tests.

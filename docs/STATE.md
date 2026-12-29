@@ -1,7 +1,7 @@
 # State
 
 Updated: 2026-12-30. Stage: **1a, control core** (live map, login, missions, orders, cancellation, alarms,
-audit log, mission history and ten robots finished, exit criteria not met yet).
+audit log, mission history, ten robots and the browser test finished, exit criteria not met yet).
 
 ## What works
 
@@ -50,6 +50,7 @@ audit log, mission history and ten robots finished, exit criteria not met yet).
 | By hand, alarms | simulator frozen during a mission and before an order: both alarms, acknowledged; the robot stopped by itself after waking |
 | By hand, command log | accepted and refused commands, empty site, English, phone width; older records and a refused reader with a faked answer |
 | By hand, mission history | a mission cancelled on the way with its five changes, missions from before the history, filters, English, phone width; a second page with a faked answer |
+| Browser, Playwright with the built API and web page | 2 passed |
 | By hand, ten robots | ten missions at the same time, all completed; all robots lost and back again; phone width |
 | Load, see [LOAD.md](LOAD.md) | 10 robots: no report lost, 95 % reach a client within 7 ms; 125 robots still work, 150 are too many |
 | Guards removed on purpose | the tests for simultaneous requests, silent robots, refused roles and pages of the history fail, as they should |
@@ -83,12 +84,14 @@ audit log, mission history and ten robots finished, exit criteria not met yet).
 - The database refuses to change or delete a finished record, but whoever owns the database can remove that protection.
 - The audit log is never shortened, and it cannot be searched or exported yet.
 - The look of the UI is provisional. The owner will choose from several designs later.
-- No automated browser test and no CI yet.
+- The CI workflow has only been tried step by step in a clean copy on the developer's laptop. Its first run on GitHub
+  comes with the next push.
+- The browser test covers the main flow in Chrome and in Korean. Cancelling, alarms and the English page are not in it.
 - Robots drive through each other. Nothing reserves a road or avoids a collision, and the simulator does not notice one.
 - The API handles one robot message at a time, so on the developer's laptop it keeps up with 125 robots and falls behind with 150.
 - The ten simulated robots share a process, so a crash of the simulator takes all of them away at once.
 
 ## Next task
 
-Browser test and CI. The main flow, from login to a completed mission, must run in Playwright on every push, and the built
-API must start there.
+After the next push, check that all four CI jobs pass on GitHub. Then the new look: several designs to compare, of which
+the owner chooses one, without changes to the logic.
