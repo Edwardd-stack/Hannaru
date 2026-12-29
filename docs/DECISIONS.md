@@ -83,3 +83,16 @@ Newest last. Do not reopen one without a new fact.
   A partial unique index allows each robot one `ASSIGNED` mission. The loser gets a clear refusal code.
 - **Consequence:** the rule holds with several API servers too, and needs no extra service. New busy statuses must be added
   to the index, or the rule would silently stop covering them.
+
+## 11. Only the robot's own report moves a mission on (2026-12-30)
+
+- **Context:** MQTT delivery says nothing about what a robot does. An order can be lost, refused, or forgotten in a
+  restart. VDA 5050 has no answer message: the robot shows the order in its `state`, or an error that names the order.
+- **Options:** count the mission as accepted once it is published; publish with QoS 1 and trust the broker's receipt; read
+  every `state`.
+- **Decision:** the mission id is the `orderId`. ASSIGNED means sent. ACCEPTED, COMPLETED and FAILED come only from a
+  `state` that passed the check of decision 6. The order goes out with QoS 0, not retained, and never waits in a queue.
+  It is sent inside the transaction that assigns the mission, so a failed send leaves the mission waiting.
+- **Consequence:** a lost acceptance does no harm, because the next `state` says the same again. A robot never gets an old
+  order after a broken connection. Decision 10 now covers ASSIGNED and ACCEPTED. If the commit itself fails after sending,
+  the robot drives an order that the database does not know; that is rare and not handled yet.

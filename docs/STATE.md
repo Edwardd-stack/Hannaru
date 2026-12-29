@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-30. Stage: **1a, control core** (live map, login and missions finished, exit criteria not met yet).
+Updated: 2026-12-30. Stage: **1a, control core** (live map, login, missions and orders finished, exit criteria not met yet).
 
 ## What works
 
@@ -15,6 +15,11 @@ Updated: 2026-12-30. Stage: **1a, control core** (live map, login and missions f
 - Missions between two stacks of a site: create, assign to an online robot, cancel. Every change shows live.
 - One mission never gets two robots and one robot never gets two missions, also when requests arrive at the same moment.
   The database guarantees it, see decision 10.
+- Assigning sends the robot a VDA 5050 order: the shortest way over the roads of the site to the pickup and then to the
+  dropoff. The simulated robot drives it, picks up, drops and reports.
+- After that only the robot's own `state` moves the mission on: ASSIGNED (sent) -> ACCEPTED -> COMPLETED, or FAILED with
+  the reason. See decision 11.
+- When the order cannot be sent, the mission stays PENDING and the robot stays free.
 - Operators create and assign. Only site managers and admins cancel.
 - UI in Korean and English, on desktop and phone, with a choice of site.
 
@@ -22,12 +27,13 @@ Updated: 2026-12-30. Stage: **1a, control core** (live map, login and missions f
 
 | Check | Result |
 |---|---|
-| Simulator, pytest | 5 passed |
-| Backend, end-to-end with real PostgreSQL, Mosquitto and simulator container | 19 passed |
+| Simulator, pytest | 9 passed |
+| Backend, end-to-end with real PostgreSQL, Mosquitto and simulator container | 30 passed |
 | Frontend, vitest | 4 passed |
 | Type check, lint, build of both apps | clean |
 | By hand in the browser | login, wrong password, logout, two sites, member blocked during an API restart, English |
 | By hand, missions | create, assign, cancel, two windows live, operator refused, phone width |
+| By hand, orders | a robot carries a load from B3 to A2; a restart during a mission shows the failure |
 | Both guards removed on purpose | the simultaneous-request tests fail, as they should |
 | Built API (`node dist/...`) | starts |
 
@@ -39,14 +45,18 @@ Updated: 2026-12-30. Stage: **1a, control core** (live map, login and missions f
   must also close their connections.
 - Logging out removes the cookie from the browser; a stolen copy stays valid until it expires or the member is blocked.
 - No limit on login attempts.
-- ASSIGNED only means that a robot is chosen in the database. Nothing is sent to the robot yet: it patrols on its own.
-- A mission stays assigned when its robot goes offline. Somebody has to cancel it until timeouts exist.
-- Only open missions can be read. There is no history and no record of who did what yet.
+- A mission that the robot has accepted cannot be cancelled: `cancelOrder` is not built yet.
+- Without an answer from the robot a mission stays ASSIGNED, and when an accepted robot disappears it stays ACCEPTED.
+  There is no timeout yet. After 5 seconds without an answer a manager can cancel an ASSIGNED mission.
+- An order is sent once. If that message is lost, it is not sent again.
+- The robot gets the whole way at once. Nothing keeps two robots out of the same road yet.
+- A robot gets an order only when it stands within 1 m of a node of the site's roads.
+- Ended missions show only while the page is open. There is no history and no record of who did what yet.
 - The look of the UI is provisional. The owner will choose from several designs later.
 - No automated browser test and no CI yet.
 - Only one robot has been tried, not ten.
 
 ## Next task
 
-Orders over VDA 5050: send the assigned mission to the robot, and let the simulator accept and drive it. A mission counts
-as accepted only when the robot's own `state` reports the order.
+Cancel a running mission with the VDA 5050 instant action `cancelOrder`. The mission counts as cancelled only when the
+robot reports that it has stopped.
