@@ -9,6 +9,8 @@ export default () => {
 	run('npm', ['--prefix', 'backend', 'run', 'seed']);
 	const simulator = ['compose', '--progress', 'quiet', '--profile', 'sim'];
 	// New robots, all at their starts, and faster than in the demo.
-	run('docker', [...simulator, 'up', '-d', '--build', '--force-recreate', 'robot-simulator'], { SIM_SPEED: '8' });
+	run('docker', [...simulator, 'up', '-d', '--build', '--force-recreate', 'robot-simulator'], {
+		SIM_SPEED: process.env.SIM_SPEED ?? '8',
+	});
 	return () => run('docker', [...simulator, 'rm', '--stop', '--force', 'robot-simulator']);
 };
