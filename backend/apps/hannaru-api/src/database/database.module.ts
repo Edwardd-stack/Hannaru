@@ -10,6 +10,7 @@ import { CreateSitesAndRobots1798560000000 } from './migrations/1798560000000-Cr
 import { CreateMembers1798563600000 } from './migrations/1798563600000-CreateMembers.js';
 import { CreateMissions1798567200000 } from './migrations/1798567200000-CreateMissions.js';
 import { SendOrders1798570800000 } from './migrations/1798570800000-SendOrders.js';
+import { CancelOrders1798574400000 } from './migrations/1798574400000-CancelOrders.js';
 
 @Module({
 	imports: [
@@ -30,6 +31,7 @@ import { SendOrders1798570800000 } from './migrations/1798570800000-SendOrders.j
 					CreateMembers1798563600000,
 					CreateMissions1798567200000,
 					SendOrders1798570800000,
+					CancelOrders1798574400000,
 				],
 				migrationsRun: true,
 			}),

@@ -5,6 +5,8 @@ export enum MissionStatus {
 	PENDING = 'PENDING',
 	ASSIGNED = 'ASSIGNED',
 	ACCEPTED = 'ACCEPTED',
+	/** The robot was asked to stop. It is still busy until it reports that it has. */
+	CANCELLING = 'CANCELLING',
 	COMPLETED = 'COMPLETED',
 	FAILED = 'FAILED',
 	CANCELLED = 'CANCELLED',
@@ -22,4 +24,5 @@ export enum MissionRefusal {
 	ROBOT_OFF_ROAD = 'ROBOT_OFF_ROAD',
 	NO_ROUTE = 'NO_ROUTE',
 	ORDER_NOT_SENT = 'ORDER_NOT_SENT',
+	CANCEL_NOT_SENT = 'CANCEL_NOT_SENT',
 }

@@ -40,7 +40,7 @@ export class MissionEntity {
 	@Column({ type: 'enum', enum: MissionStatus, default: MissionStatus.PENDING })
 	missionStatus: MissionStatus;
 
-	@Index(ROBOT_BUSY_INDEX, { unique: true, where: `"missionStatus" IN ('ASSIGNED', 'ACCEPTED')` })
+	@Index(ROBOT_BUSY_INDEX, { unique: true, where: `"missionStatus" IN ('ASSIGNED', 'ACCEPTED', 'CANCELLING')` })
 	@Column({ type: 'uuid', nullable: true })
 	robotId: string | null;
 
