@@ -16,7 +16,7 @@ import { MissionService } from './mission.service.js';
 export class MissionResolver {
 	constructor(private readonly missionService: MissionService) {}
 
-	@Query(() => [Mission], { description: 'Missions that are waiting or assigned, oldest first' })
+	@Query(() => [Mission], { description: 'Missions that are waiting or with a robot, oldest first' })
 	public getMissions(@AuthMember() member: MemberEntity, @Args('input') input: MissionsInquiry): Promise<Mission[]> {
 		return this.missionService.getMissions(member, input);
 	}

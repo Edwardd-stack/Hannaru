@@ -5,6 +5,8 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { default as addFormats } from 'ajv-formats';
 import type { VdaConnection, VdaState } from '../libs/types/vda5050.js';
 
+export const VDA_VERSION = '3.0.1';
+
 export type VdaMessage = { topic: 'state'; body: VdaState } | { topic: 'connection'; body: VdaConnection };
 
 // The commands in package.json start in backend/. A container can set another place.
@@ -18,6 +20,13 @@ const compile = (name: string): ValidateFunction =>
 	ajv.compile(JSON.parse(readFileSync(resolve(SCHEMA_DIR, `${name}.schema.json`), 'utf8')));
 
 const validators: Record<string, ValidateFunction> = { state: compile('state'), connection: compile('connection') };
+
+const orderSchema = compile('order');
+
+/** Throws when one of our own orders is not valid VDA 5050. */
+export const checkOrder = (order: unknown): void => {
+	if (!orderSchema(order)) throw new Error(ajv.errorsText(orderSchema.errors));
+};
 
 /** Reads a message from a robot. Throws when it is not valid VDA 5050, or speaks for another robot. */
 export const parseMessage = (path: string, payload: Buffer): VdaMessage => {
