@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AlarmEntity } from '../schemas/Alarm.entity.js';
 import { MemberEntity } from '../schemas/Member.entity.js';
 import { MissionEntity } from '../schemas/Mission.entity.js';
 import { RobotEntity } from '../schemas/Robot.entity.js';
@@ -11,6 +12,7 @@ import { CreateMembers1798563600000 } from './migrations/1798563600000-CreateMem
 import { CreateMissions1798567200000 } from './migrations/1798567200000-CreateMissions.js';
 import { SendOrders1798570800000 } from './migrations/1798570800000-SendOrders.js';
 import { CancelOrders1798574400000 } from './migrations/1798574400000-CancelOrders.js';
+import { CreateAlarms1798578000000 } from './migrations/1798578000000-CreateAlarms.js';
 
 @Module({
 	imports: [
@@ -23,7 +25,7 @@ import { CancelOrders1798574400000 } from './migrations/1798574400000-CancelOrde
 				username: config.getOrThrow<string>('POSTGRES_USER'),
 				password: config.getOrThrow<string>('POSTGRES_PASSWORD'),
 				database: config.getOrThrow<string>('POSTGRES_DB'),
-				entities: [SiteEntity, RobotEntity, MemberEntity, SiteMemberEntity, MissionEntity],
+				entities: [SiteEntity, RobotEntity, MemberEntity, SiteMemberEntity, MissionEntity, AlarmEntity],
 				// The schema changes only through migrations, which run when the API starts.
 				synchronize: false,
 				migrations: [
@@ -32,6 +34,7 @@ import { CancelOrders1798574400000 } from './migrations/1798574400000-CancelOrde
 					CreateMissions1798567200000,
 					SendOrders1798570800000,
 					CancelOrders1798574400000,
+					CreateAlarms1798578000000,
 				],
 				migrationsRun: true,
 			}),

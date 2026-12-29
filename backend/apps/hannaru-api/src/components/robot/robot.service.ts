@@ -42,6 +42,7 @@ export class RobotService {
 				charging: powerSupply.charging,
 				driving: message.driving,
 				stateAt,
+				reportedAt: () => 'now()',
 			})
 			.where({ manufacturer: message.manufacturer, serialNumber: message.serialNumber })
 			.andWhere('("stateAt" IS NULL OR "stateAt" < :stateAt)', { stateAt })

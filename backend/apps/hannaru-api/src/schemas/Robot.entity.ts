@@ -51,6 +51,10 @@ export class RobotEntity {
 	@Column({ type: 'timestamptz', precision: 3, nullable: true })
 	stateAt: Date | null;
 
+	/** When that message arrived, by the clock of the database. The clock of a robot may be wrong. */
+	@Column({ type: 'timestamptz', precision: 3, nullable: true })
+	reportedAt: Date | null;
+
 	/** Counts every change, so that the browser can tell which of two copies is newer. */
 	@VersionColumn()
 	version: number;
