@@ -35,33 +35,41 @@ const RobotItem = ({ robot }: { robot: Robot }) => {
 
 	return (
 		<li className={isOnline ? 'online' : 'offline'}>
-			<h3>
-				{robot.robotName}
-				<span>{robot.serialNumber}</span>
-			</h3>
-			<p className="state">{isOnline ? t(`activity.${activityOf(robot)}`) : t(`connection.${robot.connection}`)}</p>
-			<dl>
-				<div>
-					<dt>{t('field.battery')}</dt>
-					<dd>
-						{robot.battery === null ? t('none') : `${Math.round(robot.battery)}%`}
-						<LinearProgress variant="determinate" value={robot.battery ?? 0} aria-label={t('field.battery')} />
-					</dd>
-				</div>
-				<div>
-					<dt>{t('field.position')}</dt>
-					<dd>{robot.x === null || robot.y === null ? t('none') : `${robot.x.toFixed(1)}, ${robot.y.toFixed(1)} m`}</dd>
-				</div>
-				<div>
-					<dt>{t('field.heading')}</dt>
-					<dd>{degrees === null ? t('none') : `${degrees}°`}</dd>
-				</div>
-				<div>
-					<dt>{t('field.updated')}</dt>
-					<dd>{robot.stateAt ? new Date(robot.stateAt).toLocaleTimeString(locale) : t('none')}</dd>
-				</div>
-			</dl>
-			{!isOnline && robot.stateAt && <p className="last-known">{t('lastKnown')}</p>}
+			{/* Closed, ten robots fit beside the map. */}
+			<details>
+				<summary>
+					<h3>
+						{robot.robotName}
+						<span>{robot.serialNumber}</span>
+					</h3>
+					<p>
+						<span className="state">
+							{isOnline ? t(`activity.${activityOf(robot)}`) : t(`connection.${robot.connection}`)}
+						</span>
+						<span className="battery">
+							<LinearProgress variant="determinate" value={robot.battery ?? 0} aria-label={t('field.battery')} />
+							{robot.battery === null ? t('none') : `${Math.round(robot.battery)}%`}
+						</span>
+					</p>
+				</summary>
+				<dl>
+					<div>
+						<dt>{t('field.position')}</dt>
+						<dd>
+							{robot.x === null || robot.y === null ? t('none') : `${robot.x.toFixed(1)}, ${robot.y.toFixed(1)} m`}
+						</dd>
+					</div>
+					<div>
+						<dt>{t('field.heading')}</dt>
+						<dd>{degrees === null ? t('none') : `${degrees}°`}</dd>
+					</div>
+					<div>
+						<dt>{t('field.updated')}</dt>
+						<dd>{robot.stateAt ? new Date(robot.stateAt).toLocaleTimeString(locale) : t('none')}</dd>
+					</div>
+				</dl>
+				{!isOnline && robot.stateAt && <p className="last-known">{t('lastKnown')}</p>}
+			</details>
 		</li>
 	);
 };

@@ -211,8 +211,32 @@
 	}
 
 	li {
-		padding: 16px 0;
 		border-bottom: 1px solid $rule;
+	}
+
+	summary {
+		padding: 8px 0;
+		cursor: pointer;
+		list-style: none;
+
+		&::-webkit-details-marker {
+			display: none;
+		}
+
+		p {
+			display: flex;
+			justify-content: space-between;
+		}
+	}
+
+	.battery {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+
+		> :first-child {
+			width: 60px;
+		}
 	}
 
 	h3 {
@@ -227,8 +251,11 @@
 	}
 
 	.state {
-		margin-bottom: 8px;
 		font-weight: 600;
+	}
+
+	dl {
+		padding-bottom: 8px;
 	}
 
 	.online .state {
@@ -255,7 +282,7 @@
 	}
 
 	.last-known {
-		margin-top: 8px;
+		padding-bottom: 8px;
 		color: $ink-soft;
 		font-size: 13px;
 	}
