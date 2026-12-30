@@ -1,0 +1,20 @@
+# The only door to the outside. Caddy gets and renews the certificate and sends HTTP to HTTPS by itself.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	request_body {
+		max_size 100KB
+	}
+	# Next.js starts its pages with a small inline script that changes with every build, so inline scripts are allowed.
+	# Scripts, connections and frames of other sites are not.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss://{$SITE_ADDRESS}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	@api path /graphql /socket.io/*
+	reverse_proxy @api api:3007
+	reverse_proxy web:3000
+}

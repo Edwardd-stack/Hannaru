@@ -1,0 +1,103 @@
+# The public demo on one server, see docs/DEPLOY.md. Only Caddy can be reached from outside.
+name: hannaru-production
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?copy .env.production.example to .env.production}
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - ./infra/production/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+
+  web:
+    <<: *service
+    build:
+      context: ./frontend
+      # Written into the page, so a change needs a new build.
+      args:
+        NEXT_PUBLIC_API_URL: https://${SITE_ADDRESS}
+        NEXT_PUBLIC_DEMO_LOGIN_ID: manager
+        NEXT_PUBLIC_DEMO_PASSWORD: ${DEMO_PASSWORD:?see .env.production.example}
+
+  api:
+    <<: *service
+    build:
+      context: ./backend
+      additional_contexts:
+        contracts: ./contracts/vda5050
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: hannaru
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see .env.production.example}
+      POSTGRES_DB: hannaru
+      MQTT_URL: mqtt://api:${MQTT_API_PASSWORD}@mosquitto:1883
+      API_HOST: 0.0.0.0
+      WEB_ORIGIN: https://${SITE_ADDRESS}
+      PROXY_HOPS: 1
+      JWT_SECRET: ${JWT_SECRET:?see .env.production.example}
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+    depends_on:
+      postgres: { condition: service_healthy }
+      mosquitto: { condition: service_healthy }
+
+  postgres:
+    <<: *service
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: hannaru
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: hannaru
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d postgres']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mosquitto:
+    <<: *service
+    image: eclipse-mosquitto:2
+    entrypoint: [/bin/sh, /start-mosquitto.sh]
+    environment:
+      MQTT_API_PASSWORD: ${MQTT_API_PASSWORD:?see .env.production.example}
+      MQTT_ROBOT_SECRET: ${MQTT_ROBOT_SECRET:?see .env.production.example}
+    volumes:
+      - ./infra/production/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infra/production/acl:/mosquitto/config/acl:ro
+      - ./infra/production/start-mosquitto.sh:/start-mosquitto.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'mosquitto_pub -h localhost -u api -P "$$MQTT_API_PASSWORD" -t health -m ok']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  robot-simulator:
+    <<: *service
+    build: ./services/robot-simulator
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_ROBOT_SECRET: ${MQTT_ROBOT_SECRET}
+      # Crossings of the roads in seed.sql.
+      STARTS: 6,4 42.5,4 77.5,4 114,4 6,23.5 42.5,23.5 77.5,23.5 114,23.5 6,44 42.5,44
+    depends_on:
+      mosquitto: { condition: service_healthy }
+
+volumes:
+  postgres-data:
+  caddy-data:
