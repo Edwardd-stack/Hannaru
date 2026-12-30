@@ -168,3 +168,33 @@ it('refuses pages of another origin, even with a valid cookie', async () => {
 	const simple = await fetch(`${test.url}/graphql?query=${encodeURIComponent(GET_ME)}`, { headers: { cookie } });
 	expect(simple.status).toBe(400);
 });
+
+// The last test of this file, because it uses up the failed logins of this computer.
+it('stops an address after ten failed logins, also with the right password in between', async () => {
+	const { LoginLimit } = await import('../src/components/auth/login-limit.js');
+	const attempt = async (memberPassword: string, address: string) => {
+		const response = await fetch(`${test.url}/graphql`, {
+			method: 'POST',
+			// Without a trusted proxy a visitor must not be able to pass for another address.
+			headers: { 'content-type': 'application/json', 'x-forwarded-for': address },
+			body: JSON.stringify({ query: LOGIN, variables: { input: { loginId: 'admin', memberPassword } } }),
+		});
+		return ((await response.json()) as any).errors?.[0].extensions.code;
+	};
+	// Counted already: the three wrong logins of the test above.
+	for (let i = 0; i < 6; i++) expect(await attempt('wrong', `10.0.0.${i}`)).toBe('UNAUTHENTICATED');
+	expect(await attempt(PASSWORD, '10.0.1.1')).toBeUndefined();
+	// Together, so that they are checked at the same moment. One is left.
+	const together = await Promise.all(Array.from({ length: 5 }, (_, i) => attempt('wrong', `10.0.2.${i}`)));
+	expect(together.toSorted()).toEqual([...Array(4).fill('TOO_MANY_ATTEMPTS'), 'UNAUTHENTICATED']);
+	expect(await attempt(PASSWORD, '10.0.3.1')).toBe('TOO_MANY_ATTEMPTS');
+
+	const limit = test.app.get(LoginLimit);
+	expect(() => limit.begin('another address')).not.toThrow();
+	vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 15 * 60 * 1000 });
+	try {
+		expect(await attempt(PASSWORD, '10.0.4.1')).toBeUndefined();
+	} finally {
+		vi.useRealTimers();
+	}
+});

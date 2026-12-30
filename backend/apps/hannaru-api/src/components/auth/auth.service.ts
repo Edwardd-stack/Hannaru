@@ -8,6 +8,7 @@ import { Repository } from 'typeorm';
 import type { LoginInput } from '../../libs/dto/member/member.input.js';
 import { MemberStatus } from '../../libs/enums/member.enum.js';
 import { MemberEntity } from '../../schemas/Member.entity.js';
+import { LoginLimit } from './login-limit.js';
 
 export const TOKEN_COOKIE = 'hannaru_token';
 /** One long shift. */
@@ -33,16 +34,22 @@ export class AuthService {
 	constructor(
 		@InjectRepository(MemberEntity) private readonly memberRepository: Repository<MemberEntity>,
 		private readonly jwtService: JwtService,
+		private readonly loginLimit: LoginLimit,
 	) {}
 
 	/** Unknown ID, wrong password and blocked member get the same answer, so nobody can find out which IDs exist. */
-	public async login({ loginId, memberPassword }: LoginInput): Promise<{ member: MemberEntity; token: string }> {
+	public async login(
+		{ loginId, memberPassword }: LoginInput,
+		address: string,
+	): Promise<{ member: MemberEntity; token: string }> {
+		this.loginLimit.begin(address);
 		const found = await this.memberRepository.findOne({
 			where: { loginId, memberStatus: MemberStatus.ACTIVE },
 			select: { id: true, memberPassword: true },
 		});
 		const isCorrect = await compare(memberPassword, found?.memberPassword ?? NO_MEMBER_HASH);
 		if (!found || !isCorrect) throw new UnauthorizedException('Wrong ID or password');
+		this.loginLimit.succeed(address);
 
 		const member = await this.memberRepository.findOneByOrFail({ id: found.id });
 		return { member, token: await this.jwtService.signAsync({ sub: member.id }) };

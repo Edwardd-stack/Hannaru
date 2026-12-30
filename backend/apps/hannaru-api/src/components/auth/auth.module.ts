@@ -7,6 +7,7 @@ import { MemberEntity } from '../../schemas/Member.entity.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthService, TOKEN_SECONDS } from './auth.service.js';
 import { AuthGuard } from './guards/auth.guard.js';
+import { LoginLimit } from './login-limit.js';
 
 @Module({
 	imports: [
@@ -21,7 +22,7 @@ import { AuthGuard } from './guards/auth.guard.js';
 			}),
 		}),
 	],
-	providers: [AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
+	providers: [AuthService, LoginLimit, { provide: APP_GUARD, useClass: AuthGuard }],
 	exports: [AuthService],
 })
 export class AuthModule {}
