@@ -27,6 +27,7 @@ docker build --target test --build-context contracts=../../contracts/vda5050 .
 | Variable | Default |
 |---|---|
 | `MQTT_HOST`, `MQTT_PORT` | `localhost`, `1883` |
+| `MQTT_ROBOT_SECRET` | none: no login. Otherwise each robot logs in with its serial number and a password made from this |
 | `MANUFACTURER` | `hannaru` |
 | `SERIAL_NUMBER` | `HNR-001`, the first one; the others count up from it |
 | `STARTS` | `6,4`; more places with spaces between them: `6,4 42.5,4` |
