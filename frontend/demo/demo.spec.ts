@@ -17,7 +17,7 @@ test('records the demo', async ({ page }, testInfo) => {
 	);
 	const ending = await recorder.card(
 		'ending',
-		'<h1>한나루</h1><p>NestJS · GraphQL · PostgreSQL · MQTT (VDA 5050) · Socket.IO · Next.js · Python</p><p>github.com/Edwardd-stack/Hannaru</p><small>시뮬레이션 · 로봇 속도 6 m/s로 촬영</small>',
+		'<h1>한나루</h1><p>NestJS · GraphQL · PostgreSQL · MQTT (VDA 5050) · Socket.IO · Next.js · Python</p><p>github.com/bek-engineer/Hannaru</p><small>시뮬레이션 · 로봇 속도 6 m/s로 촬영</small>',
 	);
 
 	const missionOf = (way: string): Locator => page.locator('.mission-panel li', { hasText: way });
