@@ -1,7 +1,8 @@
 # State
 
 Updated: 2026-12-30. Stage: **1a, control core, finished** (live map, login, missions, orders, cancellation, alarms, audit log,
-mission history, ten robots, the browser test, CI, the new look, the demo video).
+mission history, ten robots, the browser test, CI, the new look, the demo video). Prepared for a public demo on one
+server, **not deployed yet**.
 
 ## What works
 
@@ -40,12 +41,17 @@ mission history, ten robots, the browser test, CI, the new look, the demo video)
   of the UI. Playwright plays the story of `frontend/demo/demo.spec.ts` with the built programs, a new database and the
   simulator, and ffmpeg joins the pictures. Nothing in the film is staged except the pause of the simulator, which it says.
 
+- `docker-compose.prod.yml` runs everything on one server behind HTTPS, with accounts for the broker and one door to the
+  outside. Visitors enter with one click as the demo site manager. See decision 19 and [DEPLOY.md](DEPLOY.md).
+- Ten failed logins from one address close it out for 15 minutes. A member who is blocked or loses a site loses the live
+  connection within 30 seconds. A site takes no more than 200 waiting missions.
+
 ## Last test results (2026-12-30)
 
 | Check | Result |
 |---|---|
 | Simulator, pytest | 15 passed |
-| Backend, end-to-end with real PostgreSQL, Mosquitto and simulator container | 51 passed |
+| Backend, end-to-end with real PostgreSQL, Mosquitto and simulator container | 54 passed |
 | Frontend, vitest | 10 passed |
 | Type check, lint, build of both apps | clean |
 | By hand in the browser | login, wrong password, logout, two sites, member blocked during an API restart, English |
@@ -62,15 +68,17 @@ mission history, ten robots, the browser test, CI, the new look, the demo video)
 | Load, see [LOAD.md](LOAD.md) | 10 robots: no report lost, 95 % reach a client within 7 ms; 125 robots still work, 150 are too many |
 | Guards removed on purpose | the tests for simultaneous requests, silent robots, refused roles and pages of the history fail, as they should |
 | Built API (`node dist/...`) | starts |
+| Production setup on the developer's laptop (`https://localhost`) | `check.sh` and the browser visit passed; also a restart of the broker and the nightly reset with a visitor on the page |
+| Web image built with 1.5 GB of memory and 2 GB of swap | works, 2.5 minutes on the laptop |
 
 ## Known limits
 
-- MQTT has no users or topic permissions yet, so PostgreSQL, MQTT and the API still listen on 127.0.0.1 only.
+- The broker for development has no accounts, so its port is open on 127.0.0.1 only. Only the production setup has them.
+- The production setup has not run on a real server or with a real certificate yet. It has no monitoring and no backup.
+- Nothing limits how many requests or live connections one visitor of the demo opens.
 - Members come from the seed script. There is no screen to add, block or move them.
-- Someone who loses a site keeps receiving its live data until the connection closes. Whatever changes members later
-  must also close their connections.
 - Logging out removes the cookie from the browser; a stolen copy stays valid until it expires or the member is blocked.
-- No limit on login attempts.
+- The limit on failed logins is per address. Somebody with many addresses gets as many times ten attempts.
 - A mission failed because of silence does not mean that the robot stopped. It may still be moving, and the alarm says so.
   Nothing on the platform can stop a robot that does not listen.
 - The time limits are the same for every robot and are constants in the code. A mission that hangs while its robot keeps
@@ -100,4 +108,4 @@ mission history, ten robots, the browser test, CI, the new look, the demo video)
 
 ## Next task
 
-Stage 1b, see [ROADMAP.md](ROADMAP.md).
+Put the demo on a server, see [DEPLOY.md](DEPLOY.md). Then stage 1b, see [ROADMAP.md](ROADMAP.md).

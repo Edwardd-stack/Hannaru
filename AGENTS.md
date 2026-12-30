@@ -8,6 +8,7 @@ Port and logistics robot control platform. Everything is simulated. Read `docs/S
 - `backend/`: NestJS monorepo in the Nestar structure (`components`, `libs`, `schemas`, `socket`, `mqtt`, `database`).
 - `frontend/`: Next.js Pages Router in the Nestar structure (`pages`, `apollo`, `libs`, `scss`, `public/locales`).
 - `services/robot-simulator/`: Python, runs in Docker only (the system Python is 3.9).
+- `infra/`: the broker for development, and everything that only the public demo on the server uses (`production/`).
 - `contracts/vda5050/`: official schemas, version 3.0.1. Never edit them.
 
 ## Commands
@@ -17,6 +18,7 @@ Port and logistics robot control platform. Everything is simulated. Read `docs/S
 | root | `docker compose up -d --wait`, `docker compose --profile sim up -d --build robot-simulator` |
 | `backend/` | `npm run start:dev`, `npm run seed`, `npm run load -- [robots] [seconds]`, `npm run test:e2e`, `npm run typecheck`, `npm run lint`, `npm run build` |
 | `frontend/` | `npm run dev`, `npm test`, `npm run test:browser`, `npm run demo:video` (needs ffmpeg), `npm run typecheck`, `npm run lint`, `npm run build` |
+| server | `docker compose -f docker-compose.prod.yml --env-file .env.production ...`, `infra/production/reset-demo.sh` (empties the demo), `infra/production/check.sh`; see `docs/DEPLOY.md` |
 | `services/robot-simulator/` | `docker build --target test --build-context contracts=../../contracts/vda5050 .` |
 
 The backend tests need PostgreSQL, Mosquitto and the simulator image. They use their own databases `hannaru_test_*`.

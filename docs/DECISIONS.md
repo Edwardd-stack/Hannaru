@@ -188,3 +188,17 @@ Newest last. Do not reopen one without a new fact.
   larger numbers. Scenery uses no strong blue, green or red, because these show the state of robots and alarms.
 - **Consequence:** distances cannot be measured on the picture any more; the exact position is in the list of robots.
   The view cannot be turned or zoomed. Scenery makes it look like a port, so STATE.md says what of it is not data.
+
+## 19. The public demo on one server with Docker Compose (2026-12-30)
+
+- **Context:** employers should be able to try the platform before stage 2b. Robots, broker and API have to run all the
+  time, and the login cookie works only when the page and the API share one site.
+- **Options:** the page on Vercel, the database on Neon and the rest on a free service that sleeps; Kubernetes; one server.
+- **Decision:** one small Linux server with Docker Compose. Caddy is the only container with open ports. It gets the
+  certificate and sends `/graphql` and `/socket.io` to the API and everything else to the page. The broker of the demo has
+  accounts: the API may only read reports and send commands, and a robot has only its own topics. Ten failed logins
+  close an address out for 15 minutes; members are never locked, because then anybody could lock them. Every
+  visitor uses the same site manager account, there is no administrator, and the data is emptied every night.
+- **Consequence:** nothing sleeps and the parts are the same as in development. When the server is down, everything is. A
+  new version takes the site away for some seconds. The limit on logins is in the memory of the one API. The Content
+  Security Policy has to allow inline scripts, because Next.js starts its pages with one that changes with every build.
