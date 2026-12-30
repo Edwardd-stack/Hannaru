@@ -1,3 +1,4 @@
+import { Logger, type OnApplicationShutdown } from '@nestjs/common';
 import {
 	ConnectedSocket,
 	MessageBody,
@@ -14,11 +15,18 @@ import type { AlarmEntity } from '../schemas/Alarm.entity.js';
 import type { MissionEntity } from '../schemas/Mission.entity.js';
 import type { RobotEntity } from '../schemas/Robot.entity.js';
 
-const roomOf = (siteId: string): string => `site:${siteId}`;
+const ROOM = 'site:';
+const roomOf = (siteId: string): string => ROOM + siteId;
+
+/** How long somebody who was blocked or lost a site may still receive its live data. */
+const RECHECK_SECONDS = 30;
 
 /** Live data for the browser. There is one room per site, so a client only receives the site it opened. */
 @WebSocketGateway()
-export class SocketGateway implements OnGatewayInit<Server> {
+export class SocketGateway implements OnGatewayInit<Server>, OnApplicationShutdown {
+	private readonly logger = new Logger(SocketGateway.name);
+	private timer?: NodeJS.Timeout;
+
 	@WebSocketServer()
 	private readonly server: Server;
 
@@ -31,6 +39,23 @@ export class SocketGateway implements OnGatewayInit<Server> {
 		server.use((client, next) => {
 			void this.admit(client).then(next);
 		});
+		this.timer = setInterval(() => {
+			this.recheck().catch((error: Error) => this.logger.error(`Connections not checked: ${error.message}`));
+		}, RECHECK_SECONDS * 1000);
+	}
+
+	public onApplicationShutdown(): void {
+		clearInterval(this.timer);
+	}
+
+	/** Closes the connections of members who may not see their site any more, whatever took the right away. */
+	public async recheck(): Promise<void> {
+		for (const client of this.server.sockets.sockets.values()) {
+			const session = await this.authService.authenticate(client.handshake.headers.cookie);
+			const siteId = [...client.rooms].find((room) => room.startsWith(ROOM))?.slice(ROOM.length);
+			const isAllowed = session && (!siteId || (await this.siteService.findSite(session.member, siteId)));
+			if (!isAllowed) client.disconnect(true);
+		}
 	}
 
 	@SubscribeMessage('joinSite')

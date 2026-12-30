@@ -116,6 +116,32 @@ it('takes a changed role, site or status from the database, not from the cookie'
 	expect((await graphql(test, GET_ME, cookie)).code).toBe('UNAUTHENTICATED');
 });
 
+it('closes the live connection of a member who is blocked or loses the site, and only those', async () => {
+	const { SocketGateway } = await import('../src/socket/socket.gateway.js');
+	const watch = async (loginId: string, siteId: string): Promise<Socket> => {
+		const { socket } = await connect(await login(test, loginId));
+		expect((await socket.timeout(5000).emitWithAck('joinSite', siteId)).ok).toBe(true);
+		return socket;
+	};
+	const blocked = await addMember(test, 'soon-blocked', 'OPERATOR', [siteA]);
+	const moved = await addMember(test, 'soon-moved', 'OPERATOR', [siteA]);
+	const [first, second, third] = await Promise.all([
+		watch('soon-blocked', siteA),
+		watch('soon-moved', siteA),
+		watch('operator-a', siteA),
+	]);
+
+	await test.app.get(SocketGateway).recheck();
+	await test.db.query(`UPDATE "members" SET "memberStatus" = 'BLOCKED' WHERE "id" = $1`, [blocked]);
+	await test.db.query(`DELETE FROM "site_members" WHERE "memberId" = $1`, [moved]);
+	expect([first.connected, second.connected]).toEqual([true, true]);
+
+	const closed = [first, second].map((socket) => new Promise((done) => socket.once('disconnect', done)));
+	await test.app.get(SocketGateway).recheck();
+	expect(await Promise.all(closed)).toEqual(['io server disconnect', 'io server disconnect']);
+	expect(third.connected).toBe(true);
+});
+
 it('closes the live connection when the login expires', async () => {
 	const jwt = test.app.get(JwtService);
 	const { sub } = jwt.decode((await login(test, 'admin')).split('=')[1]);
