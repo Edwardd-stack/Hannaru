@@ -35,5 +35,6 @@ Notion holds the same plan as 70 numbered tasks.
 | 12 | ~~Demo video and README~~ | Done 2026-12-30: login to completed mission in 46 seconds of the video, with robots at three times their normal speed |
 
 What a public deployment needed is done: MQTT accounts with per-robot topic permissions, TLS, a limit on login attempts,
-and closing the live connections of members who are blocked or moved. See [DEPLOY.md](DEPLOY.md). Stage 2b adds the rest:
+and closing the live connections of members who are blocked or moved. The demo runs at https://hannaru.duckdns.org since
+2026-12-30, see [DEPLOY.md](DEPLOY.md). Stage 2b adds the rest:
 automatic deployment, monitoring and more than one server.
