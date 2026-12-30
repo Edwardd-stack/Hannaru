@@ -117,6 +117,7 @@
 	},
 	"refusal": {
 		"UNKNOWN_STATION": "Choose two different stations.",
+		"TOO_MANY_WAITING": "Too many missions are waiting. Assign or cancel some first.",
 		"MISSION_NOT_PENDING": "This mission is already assigned or cancelled.",
 		"MISSION_CLOSED": "This mission is already closed.",
 		"ALARM_ACKNOWLEDGED": "Somebody has already acknowledged this alarm.",

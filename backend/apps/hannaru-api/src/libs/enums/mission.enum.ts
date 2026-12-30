@@ -19,6 +19,7 @@ export const CLOSED_STATUSES = [MissionStatus.COMPLETED, MissionStatus.FAILED, M
 /** Why a command was refused, as `extensions.code` of the GraphQL error. */
 export enum MissionRefusal {
 	UNKNOWN_STATION = 'UNKNOWN_STATION',
+	TOO_MANY_WAITING = 'TOO_MANY_WAITING',
 	MISSION_NOT_PENDING = 'MISSION_NOT_PENDING',
 	MISSION_CLOSED = 'MISSION_CLOSED',
 	ROBOT_UNAVAILABLE = 'ROBOT_UNAVAILABLE',

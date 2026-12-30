@@ -174,3 +174,15 @@ it('sends every change live, to the browsers of the site only', async () => {
 	]);
 	expect(atB).toEqual([]);
 });
+
+it('refuses a new mission when 200 are waiting at the site', async () => {
+	const input = { siteId: siteB, pickup: 'A1', dropoff: 'A2' };
+	await test.db.query(
+		`INSERT INTO "missions" ("siteId", "pickup", "dropoff", "version") SELECT $1, 'A1', 'A2', 1 FROM generate_series(1, 200)`,
+		[siteB],
+	);
+	expect((await graphql(test, CREATE, foreigner, input)).code).toBe('TOO_MANY_WAITING');
+	const [waiting] = (await graphql(test, GET, foreigner, { siteId: siteB })).data.getMissions;
+	await cancel(waiting.id, foreigner);
+	expect((await graphql(test, CREATE, foreigner, input)).code).toBeUndefined();
+});
