@@ -1,5 +1,6 @@
 """Connects simulated robots to the MQTT broker and lets them carry out orders."""
 
+import hashlib
 import json
 import logging
 import os
@@ -14,6 +15,11 @@ from .robot import Robot, fleet
 PERIOD = 0.5  # seconds between two state messages
 
 log = logging.getLogger("simulator")
+
+
+def password_of(serial_number: str, secret: str) -> str:
+    """A password of its own for every robot. The broker makes the same one, see start-mosquitto.sh."""
+    return hashlib.sha256(f"{serial_number}:{secret}".encode()).hexdigest()
 
 
 def run(robot: Robot, stop: threading.Event) -> None:
@@ -31,6 +37,9 @@ def run(robot: Robot, stop: threading.Event) -> None:
         mqtt.CallbackAPIVersion.VERSION2,
         client_id=f"{robot.manufacturer}-{robot.serial_number}",
     )
+    # The broker for development has no accounts.
+    if secret := os.environ.get("MQTT_ROBOT_SECRET"):
+        client.username_pw_set(robot.serial_number, password_of(robot.serial_number, secret))
     # If the robot disappears without a word, the broker publishes this message for it.
     client.will_set(connection_topic, json.dumps(robot.connection("CONNECTION_BROKEN")), qos=1, retain=True)
 

@@ -1,0 +1,13 @@
+# Whatever is not allowed here is refused.
+user api
+topic read vda5050/v3/+/+/state
+topic read vda5050/v3/+/+/connection
+topic write vda5050/v3/+/+/order
+topic write vda5050/v3/+/+/instantActions
+
+# A robot logs in with its serial number and has only its own topics. Mosquitto accepts no "/" in a user name here, so
+# the manufacturer is written out. Robots of another manufacturer need their own user names and lines.
+pattern write vda5050/v3/hannaru/%u/state
+pattern write vda5050/v3/hannaru/%u/connection
+pattern read vda5050/v3/hannaru/%u/order
+pattern read vda5050/v3/hannaru/%u/instantActions

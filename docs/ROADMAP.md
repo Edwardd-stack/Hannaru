@@ -34,5 +34,6 @@ Notion holds the same plan as 70 numbered tasks.
 | 11 | ~~New look~~ | Done 2026-12-30: the owner chose the view from a control tower out of six designs; no logic changes |
 | 12 | ~~Demo video and README~~ | Done 2026-12-30: login to completed mission in 46 seconds of the video, with robots at three times their normal speed |
 
-Before any public deployment: MQTT accounts with per-robot topic permissions, TLS, a limit on login attempts,
-and closing the live connections of members who are blocked or moved.
+What a public deployment needed is done: MQTT accounts with per-robot topic permissions, TLS, a limit on login attempts,
+and closing the live connections of members who are blocked or moved. See [DEPLOY.md](DEPLOY.md). Stage 2b adds the rest:
+automatic deployment, monitoring and more than one server.

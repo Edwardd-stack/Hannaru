@@ -32,6 +32,9 @@ const OPEN = In([MissionStatus.PENDING, ...ROBOT_STATUSES]);
 /** How many missions of the history are returned at once. */
 const PAGE = 50;
 
+/** No site plans this far ahead. Keeps one member from filling the page and the database. */
+const MAX_WAITING = 200;
+
 /** The robot refuses an order that does not start where it stands, so the nearest node must be this near. */
 const NODE_REACH = 1; // metres
 
@@ -99,6 +102,9 @@ export class MissionService {
 		);
 		if (pickup === dropoff || !stations.includes(pickup) || !stations.includes(dropoff)) {
 			throw refusal(MissionRefusal.UNKNOWN_STATION, 'Pickup and dropoff must be two different stacks of the site');
+		}
+		if ((await this.missionRepository.countBy({ siteId, missionStatus: MissionStatus.PENDING })) >= MAX_WAITING) {
+			throw refusal(MissionRefusal.TOO_MANY_WAITING, `The site already has ${MAX_WAITING} waiting missions`);
 		}
 		const mission = await this.missionRepository.save(this.missionRepository.create({ siteId, pickup, dropoff }));
 		this.socketGateway.sendMission(mission);

@@ -35,7 +35,8 @@ flowchart LR
 | `frontend/` | Next.js 16 (Pages Router), Apollo Client, MUI, SCSS, 한국어·영어 |
 | `services/robot-simulator/` | Python 로봇 시뮬레이터 |
 | `contracts/vda5050/` | VDA 5050 3.0.1 공식 JSON 스키마 |
-| `docs/` | 현재 상태, 기술적 의사결정, 로드맵, 부하 측정 |
+| `infra/production/` | 서버 한 대에 배포하기 위한 Caddy, Mosquitto 설정과 점검 스크립트 |
+| `docs/` | 현재 상태, 기술적 의사결정, 로드맵, 부하 측정, 배포 |
 
 ## 해결한 문제
 
@@ -82,16 +83,23 @@ sequenceDiagram
 
 로그인 토큰은 스크립트가 읽을 수 없는 쿠키에 둡니다. 역할과 현장 권한은 GraphQL 요청과 Socket.IO 현장 참여마다 DB에서 확인합니다.
 
+### 외부에 공개해도 안전해야 한다
+
+- 서버에서는 Caddy(HTTPS)만 외부에 열리고, DB와 MQTT는 Docker 내부 네트워크에만 있습니다.
+- 로봇마다 MQTT 계정이 따로 있어 자기 토픽만 사용할 수 있습니다. 다른 로봇인 척 보고할 수 없습니다.
+- 한 주소에서 로그인에 10번 실패하면 15분 동안 차단하고, 권한을 잃은 사용자의 실시간 연결은 30초 안에 끊습니다.
+
 각 결정의 이유와 다른 선택지는 [docs/DECISIONS.md](docs/DECISIONS.md)에 정리했습니다.
 
 ## 확인한 결과
 
 | 확인 | 결과 |
 |---|---|
-| Backend E2E (실제 PostgreSQL, Mosquitto, 시뮬레이터) | 51개 |
+| Backend E2E (실제 PostgreSQL, Mosquitto, 시뮬레이터) | 54개 |
 | 시뮬레이터 pytest | 15개 |
 | Frontend Vitest | 10개 |
 | 브라우저 테스트 (Playwright, 빌드된 API와 웹) | 2개 |
+| 운영 구성 (HTTPS, MQTT 권한, 로그인 제한, 데모 방문) | 점검 스크립트와 브라우저 테스트 1개 |
 | 부하: 로봇 10대, 60초 | 유실 0건, 95%가 브로커에서 클라이언트까지 7ms 안에 도착 |
 | 부하 한계 | 125대까지 정상, 150대부터 약 3초 지연 |
 
@@ -145,6 +153,6 @@ docker build --target test --build-context contracts=contracts/vda5050 services/
 
 - 지도의 배와 크레인, 컨테이너 수는 배경 그림이며 실제 데이터가 아닙니다.
 - 로봇끼리 서로 통과합니다. 구간 예약과 충돌 회피는 이후 단계(1c)에서 만듭니다.
-- MQTT 사용자 인증이 아직 없어 모든 포트는 `127.0.0.1`에서만 열립니다.
+- 개발용 MQTT에는 사용자 인증이 없어 모든 포트가 `127.0.0.1`에서만 열립니다. 서버 구성은 [docs/DEPLOY.md](docs/DEPLOY.md)를 보세요.
 - 비상 정지와 충돌 방지는 로봇과 현장 제어기의 역할이며, 이 플랫폼이 대신하지 않습니다.
 - 개발 과정에서 AI 코딩 도구를 사용했습니다.

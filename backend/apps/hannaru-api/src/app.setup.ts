@@ -25,7 +25,13 @@ class SocketAdapter extends IoAdapter {
 
 /** Everything `main.ts` and the end-to-end tests must set up in the same way. */
 export const setupApp = (app: INestApplication): void => {
-	const origin = app.get(ConfigService).getOrThrow<string>('WEB_ORIGIN');
+	const config = app.get(ConfigService);
+	const origin = config.getOrThrow<string>('WEB_ORIGIN');
+	// Behind a proxy the address of the visitor is in a header. Without a proxy anybody could write that header.
+	app
+		.getHttpAdapter()
+		.getInstance()
+		.set('trust proxy', Number(config.get('PROXY_HOPS') ?? 0));
 	app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }));
 	app.enableCors({ origin, credentials: true });
 	app.useWebSocketAdapter(new SocketAdapter(app, origin));

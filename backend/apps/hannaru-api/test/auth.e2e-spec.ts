@@ -116,6 +116,32 @@ it('takes a changed role, site or status from the database, not from the cookie'
 	expect((await graphql(test, GET_ME, cookie)).code).toBe('UNAUTHENTICATED');
 });
 
+it('closes the live connection of a member who is blocked or loses the site, and only those', async () => {
+	const { SocketGateway } = await import('../src/socket/socket.gateway.js');
+	const watch = async (loginId: string, siteId: string): Promise<Socket> => {
+		const { socket } = await connect(await login(test, loginId));
+		expect((await socket.timeout(5000).emitWithAck('joinSite', siteId)).ok).toBe(true);
+		return socket;
+	};
+	const blocked = await addMember(test, 'soon-blocked', 'OPERATOR', [siteA]);
+	const moved = await addMember(test, 'soon-moved', 'OPERATOR', [siteA]);
+	const [first, second, third] = await Promise.all([
+		watch('soon-blocked', siteA),
+		watch('soon-moved', siteA),
+		watch('operator-a', siteA),
+	]);
+
+	await test.app.get(SocketGateway).recheck();
+	await test.db.query(`UPDATE "members" SET "memberStatus" = 'BLOCKED' WHERE "id" = $1`, [blocked]);
+	await test.db.query(`DELETE FROM "site_members" WHERE "memberId" = $1`, [moved]);
+	expect([first.connected, second.connected]).toEqual([true, true]);
+
+	const closed = [first, second].map((socket) => new Promise((done) => socket.once('disconnect', done)));
+	await test.app.get(SocketGateway).recheck();
+	expect(await Promise.all(closed)).toEqual(['io server disconnect', 'io server disconnect']);
+	expect(third.connected).toBe(true);
+});
+
 it('closes the live connection when the login expires', async () => {
 	const jwt = test.app.get(JwtService);
 	const { sub } = jwt.decode((await login(test, 'admin')).split('=')[1]);
@@ -141,4 +167,34 @@ it('refuses pages of another origin, even with a valid cookie', async () => {
 	// Without a JSON body there is no CORS preflight, so the API itself must refuse such a request.
 	const simple = await fetch(`${test.url}/graphql?query=${encodeURIComponent(GET_ME)}`, { headers: { cookie } });
 	expect(simple.status).toBe(400);
+});
+
+// The last test of this file, because it uses up the failed logins of this computer.
+it('stops an address after ten failed logins, also with the right password in between', async () => {
+	const { LoginLimit } = await import('../src/components/auth/login-limit.js');
+	const attempt = async (memberPassword: string, address: string) => {
+		const response = await fetch(`${test.url}/graphql`, {
+			method: 'POST',
+			// Without a trusted proxy a visitor must not be able to pass for another address.
+			headers: { 'content-type': 'application/json', 'x-forwarded-for': address },
+			body: JSON.stringify({ query: LOGIN, variables: { input: { loginId: 'admin', memberPassword } } }),
+		});
+		return ((await response.json()) as any).errors?.[0].extensions.code;
+	};
+	// Counted already: the three wrong logins of the test above.
+	for (let i = 0; i < 6; i++) expect(await attempt('wrong', `10.0.0.${i}`)).toBe('UNAUTHENTICATED');
+	expect(await attempt(PASSWORD, '10.0.1.1')).toBeUndefined();
+	// Together, so that they are checked at the same moment. One is left.
+	const together = await Promise.all(Array.from({ length: 5 }, (_, i) => attempt('wrong', `10.0.2.${i}`)));
+	expect(together.toSorted()).toEqual([...Array(4).fill('TOO_MANY_ATTEMPTS'), 'UNAUTHENTICATED']);
+	expect(await attempt(PASSWORD, '10.0.3.1')).toBe('TOO_MANY_ATTEMPTS');
+
+	const limit = test.app.get(LoginLimit);
+	expect(() => limit.begin('another address')).not.toThrow();
+	vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 15 * 60 * 1000 });
+	try {
+		expect(await attempt(PASSWORD, '10.0.4.1')).toBeUndefined();
+	} finally {
+		vi.useRealTimers();
+	}
 });

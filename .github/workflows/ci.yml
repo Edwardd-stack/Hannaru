@@ -82,3 +82,22 @@ jobs:
         with:
           name: playwright-traces
           path: frontend/test-results
+
+  # What runs on the server, with the same files: the images, HTTPS, the accounts of the broker, one door to the outside.
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - run: sed "s/replace-me/$(openssl rand -hex 32)/; s/hannaru.example.com/localhost/" .env.production.example > .env.production
+      - run: docker compose -f docker-compose.prod.yml --env-file .env.production build
+      - run: infra/production/reset-demo.sh
+      - run: npx playwright test --config playwright.production.config.ts
+        working-directory: frontend
+      - run: infra/production/check.sh

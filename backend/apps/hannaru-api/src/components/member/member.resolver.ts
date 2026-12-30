@@ -1,5 +1,5 @@
 import { Args, Context, Mutation, Query, Resolver } from '@nestjs/graphql';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { LoginInput } from '../../libs/dto/member/member.input.js';
 import { Member } from '../../libs/dto/member/member.js';
 import type { MemberEntity } from '../../schemas/Member.entity.js';
@@ -13,8 +13,12 @@ export class MemberResolver {
 
 	@Public()
 	@Mutation(() => Member)
-	public async login(@Args('input') input: LoginInput, @Context('res') res: Response): Promise<Member> {
-		const { member, token } = await this.authService.login(input);
+	public async login(
+		@Args('input') input: LoginInput,
+		@Context('req') req: Request,
+		@Context('res') res: Response,
+	): Promise<Member> {
+		const { member, token } = await this.authService.login(input, req.ip ?? '');
 		res.cookie(TOKEN_COOKIE, token, { ...COOKIE_OPTIONS, maxAge: TOKEN_SECONDS * 1000 });
 		return member;
 	}
