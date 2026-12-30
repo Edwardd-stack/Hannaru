@@ -49,6 +49,21 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 
 Migrations run when the API starts. The site is away for a few seconds.
 
+## Another project on the same server
+
+Caddy also serves the sites in `infra/production/sites/`. Their files stay out of Git, because they belong to the server.
+
+1. The other project runs with its own Compose file, opens no ports and joins the external network `hannaru-edge`.
+   Its service name must be unique, because Caddy finds it by that name.
+2. Its DNS A record points to this server. Its Caddy file goes to `infra/production/sites/<name>.caddy`.
+3. Caddy reads it without a break for the visitors:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production exec caddy caddy reload --config /etc/caddy/Caddyfile
+```
+
+A broken file in `sites/` is refused by the reload, but it would stop Caddy at the next restart. Remove it then.
+
 ## Good to know
 
 - `reset-demo.sh` deletes all missions, alarms and logs. That is right only for a demo.

@@ -18,7 +18,9 @@ services:
       - 443:443
     volumes:
       - ./infra/production/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./infra/production/sites:/etc/caddy/sites:ro
       - caddy-data:/data
+    networks: [default, edge]
     depends_on:
       api: { condition: service_healthy }
       web: { condition: service_healthy }
@@ -101,3 +103,8 @@ services:
 volumes:
   postgres-data:
   caddy-data:
+
+networks:
+  # Other projects on this server join it, so Caddy reaches them and they do not reach the database or the broker.
+  edge:
+    name: hannaru-edge
