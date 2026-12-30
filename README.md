@@ -1,6 +1,6 @@
 # 한나루 (Hannaru)
 
-[![CI](https://github.com/Edwardd-stack/Hannaru/actions/workflows/ci.yml/badge.svg)](https://github.com/Edwardd-stack/Hannaru/actions/workflows/ci.yml)
+[![CI](https://github.com/bek-engineer/Hannaru/actions/workflows/ci.yml/badge.svg)](https://github.com/bek-engineer/Hannaru/actions/workflows/ci.yml)
 
 여러 제조사의 항만·물류 로봇을 한 화면에서 관제하는 플랫폼입니다. 개인 프로젝트이며, **모든 로봇과 야드는 시뮬레이션입니다.**
 

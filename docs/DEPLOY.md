@@ -23,7 +23,7 @@ sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapf
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker "$USER"   # then log out and in again
-git clone https://github.com/Edwardd-stack/Hannaru.git && cd Hannaru
+git clone https://github.com/bek-engineer/Hannaru.git && cd Hannaru
 cp .env.production.example .env.production && chmod 600 .env.production
 while grep -q '=replace-me' .env.production; do
   sed -i "0,/=replace-me/s//=$(openssl rand -hex 32)/" .env.production
