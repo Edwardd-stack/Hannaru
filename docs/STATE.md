@@ -1,8 +1,8 @@
 # State
 
 Updated: 2026-12-30. Stage: **1a, control core, finished** (live map, login, missions, orders, cancellation, alarms, audit log,
-mission history, ten robots, the browser test, CI, the new look, the demo video). Prepared for a public demo on one
-server, **not deployed yet**.
+mission history, ten robots, the browser test, CI, the new look, the demo video). The public demo runs since 2026-12-30
+at **https://hannaru.duckdns.org**: one AWS Lightsail server (Sydney, 2 GB, Ubuntu 24.04).
 
 ## What works
 
@@ -69,12 +69,18 @@ server, **not deployed yet**.
 | Guards removed on purpose | the tests for simultaneous requests, silent robots, refused roles and pages of the history fail, as they should |
 | Built API (`node dist/...`) | starts |
 | Production setup on the developer's laptop (`https://localhost`) | `check.sh` and the browser visit passed; also a restart of the broker and the nightly reset with a visitor on the page |
+| Public demo, `check.sh` on the server | all 12 checks passed |
+| Public demo, from outside | certificate of Let's Encrypt valid, HTTP goes to HTTPS, the broker, database, API and web ports closed; the browser visit passed; desktop and phone |
 | Web image built with 1.5 GB of memory and 2 GB of swap | works, 2.5 minutes on the laptop |
 
 ## Known limits
 
 - The broker for development has no accounts, so its port is open on 127.0.0.1 only. Only the production setup has them.
-- The production setup has not run on a real server or with a real certificate yet. It has no monitoring and no backup.
+- The public demo has no monitoring and no backup. New versions are put on the server by hand.
+- The server is in Sydney, because the AWS account on the Free plan can only use that region. From Korea the first page
+  needs about 2.5 seconds.
+- The AWS Free plan ends six months after the sign-up (about 2027-06-30), or earlier when its credits are used up. The
+  demo has to move or be paid for before that.
 - Nothing limits how many requests or live connections one visitor of the demo opens.
 - Members come from the seed script. There is no screen to add, block or move them.
 - Logging out removes the cookie from the browser; a stolen copy stays valid until it expires or the member is blocked.
@@ -108,4 +114,4 @@ server, **not deployed yet**.
 
 ## Next task
 
-Put the demo on a server, see [DEPLOY.md](DEPLOY.md). Then stage 1b, see [ROADMAP.md](ROADMAP.md).
+Stage 1b, see [ROADMAP.md](ROADMAP.md).
