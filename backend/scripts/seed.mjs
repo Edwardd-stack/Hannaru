@@ -1,18 +1,22 @@
-// Fills the development database with demo sites and members. Start the API once before, so that the tables exist.
-import { readFileSync } from 'node:fs';
+// Fills the database with demo sites and members. Start the API once before, so that the tables exist.
+import { existsSync, readFileSync } from 'node:fs';
 import { hash } from 'bcryptjs';
 import pg from 'pg';
 
-process.loadEnvFile('../.env');
-const { POSTGRES_HOST, POSTGRES_PORT, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, DEMO_PASSWORD } = process.env;
+// A container gets its variables from docker compose instead.
+if (existsSync('../.env')) process.loadEnvFile('../.env');
+const { POSTGRES_HOST, POSTGRES_PORT, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, DEMO_PASSWORD, NODE_ENV } =
+	process.env;
 if (!DEMO_PASSWORD) throw new Error('Set DEMO_PASSWORD in .env first. See .env.example.');
 
-// The admin sees every site without belonging to one.
 const MEMBERS = [
+	// Sees every site without belonging to one.
 	{ loginId: 'admin', memberName: '데모 A', memberRole: 'ADMIN', sites: [] },
 	{ loginId: 'manager', memberName: '데모 M', memberRole: 'SITE_MANAGER', sites: ['SIM-A', 'SIM-B'] },
 	{ loginId: 'operator', memberName: '데모 O', memberRole: 'OPERATOR', sites: ['SIM-A'] },
-];
+]
+	// On the public demo everybody knows the password, so there is no administrator with it.
+	.filter(({ memberRole }) => NODE_ENV !== 'production' || memberRole !== 'ADMIN');
 
 const client = new pg.Client({
 	host: POSTGRES_HOST,
@@ -39,7 +43,9 @@ try {
 			[loginId, sites],
 		);
 	}
-	console.log('Two demo sites are ready. Log in as admin, manager or operator with DEMO_PASSWORD from .env.');
+	console.log(
+		`Two demo sites are ready. Log in as ${MEMBERS.map(({ loginId }) => loginId).join(' or ')} with DEMO_PASSWORD.`,
+	);
 } finally {
 	await client.end();
 }

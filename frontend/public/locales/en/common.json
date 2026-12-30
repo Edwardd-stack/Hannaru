@@ -19,7 +19,10 @@
 		"password": "Password",
 		"submit": "Log in",
 		"logout": "Log out",
-		"wrong": "The ID or password is wrong."
+		"wrong": "The ID or password is wrong.",
+		"tooMany": "Too many failed logins. Try again in 15 minutes.",
+		"demo": "Look around with the demo account",
+		"demoNote": "All robots and sites are simulated. Visitors share this demo, and its data is reset every day at 04:00 KST."
 	},
 	"role": {
 		"OPERATOR": "Operator",
