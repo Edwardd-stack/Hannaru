@@ -6,6 +6,8 @@
 
 **[▶ 라이브 데모: hannaru.duckdns.org](https://hannaru.duckdns.org)** · "데모 계정으로 둘러보기"를 누르면 가입 없이 바로 사용할 수 있습니다. 방문자가 함께 쓰는 화면이며, 데이터는 매일 새벽 4시에 초기화됩니다.
 
+**[📋 개발 계획과 작업 기록 (Notion)](https://impossible-archduke-b94.notion.site/Hannaru-Project-445c6228918a811795f6eb35af76d3e1)** · 단계별 작업, 기술적 의사결정, 트러블슈팅을 정리했습니다.
+
 [![운영 화면: 임무를 배정받은 로봇 세 대가 시뮬레이션 야드에서 화물을 옮기는 모습](docs/images/demo.webp)](docs/images/demo.mp4?raw=true)
 
 **[▶ 전체 데모 영상 내려받기 (MP4, 1분 51초, 2.4MB)](docs/images/demo.mp4?raw=true)** · 로그인부터 임무 완료, 로봇 무응답과 알람, 이력 조회까지 한 번에 촬영했습니다. 로봇 속도는 기본값의 3배(6 m/s)입니다.
