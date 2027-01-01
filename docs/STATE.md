@@ -3,6 +3,8 @@
 Updated: 2026-12-30. Stage: **1a, control core, finished** (live map, login, missions, orders, cancellation, alarms, audit log,
 mission history, ten robots, the browser test, CI, the new look, the demo video). The public demo runs since 2026-12-30
 at **https://hannaru.duckdns.org**: one AWS Lightsail server (Sydney, 2 GB, Ubuntu 24.04).
+The same server also runs the Starbelly API since 2026-12-31, as its own compose project behind
+this Caddy (see "Another project on the same server" in `docs/DEPLOY.md`).
 
 ## What works
 
