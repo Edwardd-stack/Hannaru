@@ -15,7 +15,7 @@ and a short video.
 | 5 | ROS 2, Nav2, Gazebo, a bridge in Python (rclpy) | A mission from the web UI is completed in Gazebo |
 | 6 | Physical AI: MuJoCo, LeRobot ACT | Success rate over 100 trials with failures analysed |
 
-Notion holds the same plan as 70 numbered tasks.
+Notion holds the same plan as 78 numbered tasks.
 
 ## Stage 1a tasks, in order
 
